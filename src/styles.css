@@ -272,10 +272,10 @@
   pointer-events: none;
 }
 .axis.top {
-  top: 0;
+  top: 5px;
 }
 .axis.bottom {
-  bottom: 0;
+  bottom: 5px;
 }
 .chart {
   display: block;

@@ -23,7 +23,7 @@ function layout(run: Run, tall: boolean): Layout {
   const boxes = new Map<string, Box>();
   if (tall) {
     // On a narrow screen the chain runs downwards; nodes side by side share a line.
-    const [width, h, gap] = [360, 36, 12];
+    const [width, h, gap] = [360, 40, 12];
     for (const node of nodes) {
       const peers = nodes.filter((other) => other.col === node.col);
       const w = peers.length > 1 ? 168 : 280;
@@ -229,7 +229,10 @@ function Particles({ run, plan, playing }: { run: Run; plan: Layout; playing: bo
       pen.setTransform(scale, 0, 0, scale, 0, 0);
       pen.clearRect(0, 0, plan.width, plan.height);
 
+      // Dots already on their way when a zone died go with it.
+      const dead = new Set(zones.filter((v) => v.health === "off").map((v) => v.id));
       dots = dots.filter((dot) => {
+        if (dot.kind !== "fail" && (dead.has(dot.from) || dead.has(dot.to))) return false;
         dot.age += passed;
         const done = dot.age / TRAVEL;
         if (done >= 1 || !plan.boxes.has(dot.from) || !plan.boxes.has(dot.to))

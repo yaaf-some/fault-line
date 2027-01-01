@@ -30,7 +30,7 @@ export function Screen({ run, ghost, cursor }: Props) {
             p99 === null ? (sample ? "bad" : "idle") : p99 < targets.p99 ? "ok" : "bad"
           }
           word={p99 === null ? "no answers" : "too slow"}
-          target={sample && p99 === null ? "none served" : `under ${targets.p99}`}
+          target={`under ${targets.p99}`}
         />
         <Readout
           name="Served"
