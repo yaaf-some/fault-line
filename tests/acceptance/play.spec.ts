@@ -205,3 +205,27 @@ test("a real outage is told beside its scenario, with its source and what differ
     page.getByText("No real outage is on file for this scenario yet."),
   ).toBeVisible();
 });
+
+test("the look-back slider stays where it is while it is dragged", async ({ page }) => {
+  await page.goto("./");
+  await fast(page);
+  await expect(status(page)).toHaveText("The fault is over. You're still down.", {
+    timeout: 30_000,
+  });
+  await button(page, "Pause").click();
+  const slider = page.getByRole("slider", { name: "Look back in time" });
+  // Measured against the page, so that scrolling to reach it doesn't count.
+  const box = () =>
+    slider.evaluate((element) => {
+      const { x, y, width } = element.getBoundingClientRect();
+      return [x, y + window.scrollY, width].map(Math.round);
+    });
+  const end = Number(await slider.getAttribute("max"));
+  const live = await box();
+  const positions = [end - 1, 0, end];
+  for (let at = end - 4; at > 0; at -= 4) positions.push(at);
+  for (const at of positions) {
+    await slider.fill(String(at));
+    expect(await box(), `at sample ${at} of ${end}`).toEqual(live);
+  }
+});
