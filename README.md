@@ -23,6 +23,10 @@ The first visit opens on an outage. A payment service slows down for twenty seco
 recovers, and your system stays down because of its own retries. Snap fixes into the slots
 until it comes back.
 
+Where a company has published a report on an outage of the same shape, the page retells it
+beside the scenario and says what the model does not share with it. The plan for what comes
+next is in [docs/design.md](docs/design.md).
+
 | Scenario       | What breaks                                               | What you can reach for                                                            |
 | -------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Retry storm    | A slow dependency turns retries into a metastable failure | Backoff with jitter, retry budget, circuit breaker, strict timeout, load shedding |

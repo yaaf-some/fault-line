@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { simulate } from "../../src/engine/run";
 import { SCENARIO_IDS, SCENARIOS } from "../../src/engine/scenarios";
+import { INCIDENTS } from "../../src/incidents";
 
 // Every test also fails on a script error, a console error or a missing file.
 const test = base.extend({
@@ -176,7 +177,31 @@ test("no accessibility violations axe can find", async ({ page }) => {
   await expect(status(page)).toContainText("Requests are failing");
   await button(page, "Pause").click();
   await fix(page, "Circuit breaker").click();
+  await page.getByText(/This happened for real/).click();
   expect(await scan()).toEqual([]);
   await button(page, "How it works").click();
   expect(await scan()).toEqual([]);
+});
+
+test("a real outage is told beside its scenario, with its source and what differs", async ({
+  page,
+}) => {
+  await page.goto("./");
+  for (const [tab, id] of [
+    [/Retry storm/, "retry-storm"],
+    [/Cache stampede/, "stampede"],
+  ] as const) {
+    await button(page, tab).click();
+    const incident = INCIDENTS[id];
+    await page.getByText(`This happened for real: ${incident?.title}`).click();
+    await expect(page.getByText("Not the same:")).toBeVisible();
+    await expect(page.getByRole("link", { name: incident?.source.name })).toHaveAttribute(
+      "href",
+      incident?.source.url ?? "",
+    );
+  }
+  await button(page, /Zone blackout/).click();
+  await expect(
+    page.getByText("No real outage is on file for this scenario yet."),
+  ).toBeVisible();
 });
