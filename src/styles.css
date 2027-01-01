@@ -366,7 +366,7 @@ input[type="range"] {
 }
 .look {
   display: flex;
-  flex: 1 1 220px;
+  flex: 1 1 100%;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -449,9 +449,33 @@ input[type="range"] {
 .past .stage {
   opacity: 0.45;
 }
+.topology {
+  position: relative;
+}
+/* Laid over the dimmed diagram, so it pushes nothing down. */
 .now {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
   font-size: 13px;
   font-weight: 600;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.rewind {
+  margin-left: auto;
+  min-width: 17ch;
+  font-variant-numeric: tabular-nums;
+}
+.away {
+  visibility: hidden;
 }
 .flows {
   display: flex;

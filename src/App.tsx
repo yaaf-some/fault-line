@@ -101,6 +101,7 @@ export function App() {
   const past = cursor !== null && cursor < samples - 1;
   const at = past ? cursor : samples - 1;
   const now = status(run, at);
+  const live = status(run, samples - 1);
   const sample = run.samples[at];
   const seconds = past ? (sample?.second ?? 0) : run.seconds;
 
@@ -295,8 +296,9 @@ export function App() {
               {timed ? `${clock(TIMED_SECONDS - seconds)} left` : clock(seconds)}
             </span>
           </div>
-          {now.tone === "bad" && !past && world.fixes.size === 0 && (
-            <p className="hint">Try turning on a fix.</p>
+          {/* Hidden, not removed, while looking back: nothing under the finger may move. */}
+          {live.tone === "bad" && world.fixes.size === 0 && (
+            <p className={past ? "hint away" : "hint"}>Try turning on a fix.</p>
           )}
           <Screen run={run} ghost={sim.ghost} cursor={cursor} />
           <p className="caveat">
@@ -320,11 +322,6 @@ export function App() {
                 }}
               />
             </label>
-            {!timed && past && (
-              <button type="button" className="key-button" onClick={() => rewind(cursor)}>
-                Rewind to {clock(run.samples[cursor]?.second ?? 0)}
-              </button>
-            )}
             <label className="check">
               <input
                 type="checkbox"
@@ -333,6 +330,15 @@ export function App() {
               />
               Compare with no fixes
             </label>
+            {!timed && (
+              <button
+                type="button"
+                className={past ? "key-button rewind" : "key-button rewind away"}
+                onClick={() => past && rewind(cursor)}
+              >
+                Rewind to {clock(sample?.second ?? 0)}
+              </button>
+            )}
           </div>
           <div className="transport">
             {!(narrow && timed) && playButton}
