@@ -195,9 +195,10 @@ test("a real outage is told beside its scenario, with its source and what differ
     const incident = INCIDENTS[id];
     await page.getByText(`This happened for real: ${incident?.title}`).click();
     await expect(page.getByText("Not the same:")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: incident?.source.name }),
-    ).toHaveAttribute("href", incident?.source.url ?? "");
+    await expect(page.getByRole("link", { name: incident?.source.name })).toHaveAttribute(
+      "href",
+      incident?.source.url ?? "",
+    );
   }
   await button(page, /Zone blackout/).click();
   await expect(

@@ -14,22 +14,22 @@ comes from.
 
 ## Who it is for
 
-| Who                                     | What they come for                                   |
-| --------------------------------------- | ---------------------------------------------------- |
-| An engineer before on-call or interview | To feel why a retry storm does not stop by itself    |
+| Who                                     | What they come for                                    |
+| --------------------------------------- | ----------------------------------------------------- |
+| An engineer before on-call or interview | To feel why a retry storm does not stop by itself     |
 | Someone running a team learning session | A shared link that tells one story in fifteen minutes |
-| A reviewer with one minute              | One outage, one fix, and proof it was not made up    |
+| A reviewer with one minute              | One outage, one fix, and proof it was not made up     |
 
 ## What is already out there
 
 Read on 1 January 2027. Each does something well, and on the pages read, none describes
 checking its results against running software.
 
-| Example                                                                                  | Does well                                 |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Breakscale](https://github.com/workersio/breakscale)                                    | Build your own design from many parts     |
+| Example                                                       | Does well                                 |
+| ------------------------------------------------------------- | ----------------------------------------- |
+| [Breakscale](https://github.com/workersio/breakscale)         | Build your own design from many parts     |
 | [stability-sim](https://github.com/marcbrooker/stability-sim) | Drag-and-drop study of metastable failure |
-| [Encore's essay on retries](https://encore.dev/blog/retries)                             | Explaining one idea with moving pictures  |
+| [Encore's essay on retries](https://encore.dev/blog/retries)  | Explaining one idea with moving pictures  |
 
 Faultline does not try to have the most parts. It goes deep on a few failures.
 
