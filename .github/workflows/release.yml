@@ -35,7 +35,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-      pages: write
     outputs:
       published: ${{ steps.publish.outputs.published }}
       previous: ${{ steps.publish.outputs.previous }}
@@ -53,11 +52,6 @@ jobs:
             exit 0
           fi
           ci/publish.sh release "$RUNNER_TEMP/dist" "release $GITHUB_SHA" >> "$GITHUB_OUTPUT"
-      # A push made with the workflow's token does not start a Pages build by itself.
-      - if: steps.publish.outputs.published != ''
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
-        env:
-          GH_TOKEN: ${{ github.token }}
 
   live:
     name: test the live site
@@ -138,6 +132,15 @@ jobs:
           PREVIOUS: ${{ needs.publish.outputs.previous }}
           PUBLISHED: ${{ needs.publish.outputs.published }}
       - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: wait until the site serves the previous version again
+        run: |
+          SHA=$(git show "$PREVIOUS:release.json" | jq -r .sha) node ci/wait-for-live.mjs
+        env:
+          PREVIOUS: ${{ needs.publish.outputs.previous }}
       - name: open an issue, which GitHub emails to the owner
         run: |
           if [ "$DRILL" = "true" ]; then title="Rollback drill: previous version restored"
