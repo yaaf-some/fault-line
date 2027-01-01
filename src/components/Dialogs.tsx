@@ -103,10 +103,7 @@ export function Scorecard(props: {
     {
       met: result.met.p99,
       text: `p99 under ${targets.p99} ms at the end`,
-      got:
-        result.p99 === null
-          ? "over 1 in 100 failed"
-          : `${Math.round(result.p99)} ms`,
+      got: result.p99 === null ? "over 1 in 100 failed" : `${Math.round(result.p99)} ms`,
     },
     {
       met: result.met.budget,
