@@ -129,9 +129,9 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       },
       {
         id: "timeout",
-        name: "Strict timeout",
-        does: "Gives up on a payment call sooner (600 ms without this).",
-        costs: "Too short and healthy calls count as failed, and get retried.",
+        name: "Payment timeout",
+        does: "Sets how long checkout waits for a payment (600 ms without this).",
+        costs: "Too short and healthy calls are retried. Too long and calls pile up.",
         price: 1,
         dial: {
           label: "Give up after",
@@ -145,7 +145,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       {
         id: "shed",
         name: "Load shedding",
-        does: "Caps calls in flight to payments and refuses the rest.",
+        does: "Caps how many payments checkout waits on at once, and refuses the rest.",
         costs: "Refused requests are errors. A low cap refuses good traffic.",
         price: 1,
         dial: { label: "Cap", unit: "calls", min: 2, max: 200, step: 1, value: 30 },

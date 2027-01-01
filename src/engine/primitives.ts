@@ -221,7 +221,10 @@ export class JobQueue {
     return job;
   }
 
-  /** Takes back a job that was not finished. Returns false if it was dead-lettered. */
+  /**
+   * Takes back a job that was not finished. Returns false if it was dead-lettered.
+   * The depth limit does not apply: a job already accepted is never dropped.
+   */
   giveBack(job: Job): boolean {
     if (this.maxReceives > 0 && job.receives >= this.maxReceives) {
       this.deadLettered += 1;
