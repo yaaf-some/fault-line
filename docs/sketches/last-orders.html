@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="dark">
+<title>Faultline sketch A: Last Orders</title>
+<style>
+:root{color-scheme:dark;--bg:#21162b;--ink:#fff3de;--soft:#cdb9cf;--focus:#7ee0ff;--font:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",Nunito,"Varela Round",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{min-height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:500 16px/1.4 var(--font)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 14px}
+header h1{font-size:20px;line-height:1.1;flex:1}
+header h1 small{display:block;font-size:12px;font-weight:500;color:var(--soft);letter-spacing:0;text-transform:none;margin-top:2px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+header button{min-height:44px;padding:0 10px;border:0;background:none;font-size:14px;font-weight:600;border-radius:8px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.stage{position:relative;flex:1;min-height:360px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hot{position:absolute;background:none;border:0;border-radius:18px;padding:0}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.panel{padding:12px 14px calc(14px + env(safe-area-inset-bottom));max-width:980px;width:100%;margin:0 auto}
+#say{min-height:4.2em;font-size:17px;max-width:62ch}
+#say b{font-weight:800}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1 1 0;min-width:104px;min-height:58px;padding:6px 10px;font-weight:700;font-size:15px;line-height:1.2}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:800px){.panel{display:flex;gap:24px;align-items:center}#say{flex:1;min-height:5.6em;font-size:18px}.row{margin:0;flex:1}header{padding:8px 24px}}
+header h1{font-weight:800}
+#go,.row button{border:0;border-radius:6px 6px 16px 16px;background:#fff3de;color:#2a1a33;box-shadow:inset 0 7px 0 #ff6a4d;padding-top:13px;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.row button:active{transform:translateY(3px) rotate(-1deg)}
+.row button[aria-pressed=true]{background:#ffc94a;box-shadow:inset 0 7px 0 #2f8f83}
+#say b{color:#ffc94a}
+@media(prefers-reduced-motion:reduce){.row button{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Faultline <small>Sketch A. A toy model, not the real engine.</small></h1>
+<button id="words" aria-pressed="false">Engineer words</button>
+<button id="sound" aria-pressed="false">Sound off</button>
+<button id="pause">Pause</button>
+<button id="again">Restart</button>
+</header>
+<div class="stage">
+<canvas id="scene" role="img" aria-label="A late-night diner. Guests hold numbered slips, the slips hang on a rail, and one cook works through them in order."></canvas>
+<button class="hot" id="stove" aria-label="Knock the stove's flame down"></button>
+<div id="guests"></div>
+</div>
+<div class="panel">
+<p id="say" aria-live="polite"></p>
+<div class="row" id="fixes" hidden>
+<button data-fix="backoff" aria-pressed="false">Wait longer before asking again</button>
+<button data-fix="budget" aria-pressed="false">Ration the swaps</button>
+<button data-fix="shed" aria-pressed="false">Close the door when it's busy</button>
+</div>
+<div class="row" id="one"><button id="go">Knock the flame down</button></div>
+</div>
+<script>
+// The toy model. Same proportions as Faultline's engine (room for 2.5x the normal traffic,
+// up to 4 tries each), but it is a sketch, not that engine.
+function makeSim(o) {
+  const c = Object.assign({ rate: 0.6, work: 1 / 1.5, slow: 7, patience: 3.5, cap: 18, tries: 4, lane: 4, roll: 0, seed: 7 }, o);
+  let seed = c.seed;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+  const s = {
+    c, t: 0, people: [], line: [], job: null, fault: false, fix: null, ev: [],
+    next: 0.4, pid: 0, num: 0, tokens: 1, asks: [], ends: [], totals: { ok: 0, lost: 0, waste: 0, refused: 0 },
+  };
+  const say = (type, d) => s.ev.push(Object.assign({ type, t: s.t }, d));
+  const gone = (p, how) => {
+    p.state = how; p.ended = s.t;
+    s.ends.push({ t: s.t, ok: how === "ok" });
+    s.totals[how === "ok" ? "ok" : how === "refused" ? "refused" : "lost"] += 1;
+    say(how, { p });
+  };
+  const ask = (p) => {
+    if (s.fix === "shed" && s.line.length >= c.lane) { gone(p, "refused"); return; }
+    p.tries += 1; p.asked = s.t; p.state = "wait";
+    const k = { n: ++s.num, p, t: s.t, go: p.tries, dead: false };
+    p.slip = k; s.asks.push(s.t);
+    if (s.line.length < c.cap) { s.line.push(k); p.slips.push(k); } else { k.dropped = true; }
+    say("ask", { p, k, again: p.tries > 1 });
+  };
+  const late = (p) => {
+    p.slip.dead = true;
+    say("late", { p, k: p.slip });
+    const most = s.fix === "budget" ? 3 : c.tries;
+    if (p.tries >= most) { gone(p, "lost"); return; }
+    if (s.fix === "budget") {
+      if (s.tokens < 1) { gone(p, "lost"); return; }
+      s.tokens -= 1;
+    }
+    if (s.fix === "backoff") {
+      p.state = "pause"; p.from = s.t;
+      p.until = s.t + rnd() * 1.2 * 2 ** (p.tries - 1);
+    } else ask(p);
+  };
+  s.step = (dt) => {
+    s.t += dt;
+    if (s.t >= s.next) {
+      s.next += (0.85 + rnd() * 0.3) / c.rate;
+      const p = { id: ++s.pid, tries: 0, born: s.t, slips: [], state: "wait" };
+      s.people.push(p);
+      s.tokens = Math.min(1, s.tokens + 0.1);
+      say("arrive", { p });
+      ask(p);
+    }
+    for (const p of s.people) {
+      if (p.state === "wait" && s.t - p.asked >= c.patience) late(p);
+      else if (p.state === "pause" && s.t >= p.until) ask(p);
+    }
+    s.people = s.people.filter((p) => p.state === "wait" || p.state === "pause");
+    if (!s.job && s.line.length && s.t - s.line[0].t >= c.roll) { s.job = { k: s.line.shift(), done: 0 }; say("start", { k: s.job.k }); }
+    if (s.job) {
+      s.job.done += dt / (s.fault ? c.slow : c.work);
+      if (s.job.done >= 1) {
+        const k = s.job.k; s.job = null; k.finished = true;
+        if (!k.dead && k.p.state === "wait") { say("served", { k, p: k.p }); gone(k.p, "ok"); }
+        else { s.totals.waste += 1; say("waste", { k }); }
+      }
+    }
+    while (s.asks.length && s.asks[0] < s.t - 6) s.asks.shift();
+    while (s.ends.length && s.ends[0].t < s.t - 7) s.ends.shift();
+  };
+  s.askRate = () => s.asks.length / Math.min(6, Math.max(1, s.t));
+  // Anyone already kept past their patience counts as not served, even before they leave.
+  s.share = () => {
+    const ok = s.ends.filter((e) => e.ok).length, no = s.ends.length - ok + s.people.filter((p) => s.t - p.born > c.patience).length;
+    return ok + no ? ok / (ok + no) : 1;
+  };
+  s.drain = () => { const e = s.ev; s.ev = []; return e; };
+  return s;
+}
+const FONT = 'ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif';
+const $ = (id) => document.getElementById(id);
+const calmQ = matchMedia("(prefers-reduced-motion: reduce)");
+const darkQ = matchMedia("(prefers-color-scheme: dark)");
+const calm = () => calmQ.matches;
+const cv = $("scene"), g = cv.getContext("2d");
+let W = 390, H = 500, paused = false, now = 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3;
+function fit() {
+  const b = cv.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1);
+  W = b.width; H = b.height;
+  const w = Math.round(W * d), h = Math.round(H * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  g.setTransform(d, 0, 0, d, 0, 0);
+}
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+}
+const box = (x, y, w, h, r, c) => { rr(x, y, w, h, r); g.fillStyle = c; g.fill(); };
+const dot = (x, y, r, c) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fillStyle = c; g.fill(); };
+const line = (x1, y1, x2, y2, c, w) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
+function put(str, x, y, size, c, o = {}) {
+  g.font = `${o.weight || 600} ${size}px ${o.font || FONT}`; g.textAlign = o.align || "center"; g.textBaseline = "middle";
+  g.fillStyle = c; g.fillText(str, x, y);
+}
+function wrap(str, max, size, weight = 600) {
+  g.font = `${weight} ${size}px ${FONT}`;
+  const out = []; let cur = "";
+  for (const w of str.split(" ")) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (g.measureText(next).width > max && cur) { out.push(cur); cur = w; } else cur = next;
+  }
+  out.push(cur); return out;
+}
+// A speech bubble whose tail points at (x, y). It stays inside the scene.
+function bubble(x, y, str, o = {}) {
+  const size = o.size || 15, lh = size * 1.3, lines = wrap(str, Math.min(o.max || 230, W - 40), size);
+  g.font = `600 ${size}px ${FONT}`;
+  const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 26, h = lines.length * lh + 18;
+  const up = y - h - 16 > 4 && !o.below;
+  const bx = clamp(x - w / 2, 8, W - w - 8), by = up ? y - h - 14 : y + 14;
+  const tx = clamp(x, bx + 18, bx + w - 18);
+  rr(bx, by, w, h, 13); g.fillStyle = o.bg || "#fff"; g.fill();
+  g.beginPath(); g.moveTo(tx - 9, up ? by + h - 1 : by + 1); g.lineTo(x, y); g.lineTo(tx + 9, up ? by + h - 1 : by + 1); g.closePath(); g.fill();
+  lines.forEach((l, i) => put(l, bx + w / 2, by + 9 + lh * (i + 0.5), size, o.fg || "#1d1726"));
+}
+// Places a real button over something drawn in the scene, so that it can be focused and pressed.
+function over(el, x, y, w, h) {
+  Object.assign(el.style, { left: `${Math.round(x)}px`, top: `${Math.round(y)}px`, width: `${Math.round(w)}px`, height: `${Math.round(h)}px` });
+}
+// The caption is read aloud, so it changes once per moment of the story and not with every number.
+let lastSaid = "";
+function caption(moment, words) { if (moment !== lastSaid) { lastSaid = moment; $("say").innerHTML = words(); } }
+// Hides or shows controls. If the focused one goes away, focus moves to the next thing to press.
+function reveal(pairs) {
+  let lost = false;
+  for (const [id, on] of pairs) { const el = $(id); if (el.hidden === on) { if (!on && el.contains(document.activeElement)) lost = true; el.hidden = !on; } }
+  if (!lost) return;
+  const next = ["fixes", "guess", "one"].map((id) => document.getElementById(id)).find((el) => el && !el.hidden);
+  if (next) next.querySelector("button").focus(); else { $("say").tabIndex = -1; $("say").focus(); }
+}
+// Sound is off until asked for.
+let audio = null, loud = false;
+function ping(f, len = 0.12, type = "sine", vol = 0.08) {
+  if (!loud || !audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(v); v.connect(audio.destination); o.start(t); o.stop(t + len);
+}
+function shell() {
+  $("pause").addEventListener("click", () => {
+    paused = !paused; $("pause").textContent = paused ? "Play" : "Pause";
+  });
+  $("sound").addEventListener("click", () => {
+    loud = !loud; if (loud && !audio) audio = new AudioContext();
+    $("sound").setAttribute("aria-pressed", loud); $("sound").textContent = loud ? "Sound on" : "Sound off";
+  });
+  $("again").addEventListener("click", () => location.reload());
+}
+function run(step, draw, speed = () => 1) {
+  let last = performance.now(), owed = 0, painted = -1e9;
+  const frame = (ms) => {
+    const dt = Math.min(0.06, (ms - last) / 1000); last = ms;
+    if (!paused) {
+      now += dt; owed += dt * speed();
+      let most = 12;
+      while (owed >= 1 / 30 && most--) { step(1 / 30); owed -= 1 / 30; }
+      if (most < 0) owed = 0;
+    }
+    // With reduced motion the picture changes in steps, twice a second, and nothing glides.
+    if (!calm() || ms - painted > 500) { fit(); draw(calm() ? 1 : dt); painted = ms; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+const sim = makeSim({ seed: 7 });
+const INK = "#21162b", CREAM = "#fff3de", TOMATO = "#ff6a4d", GOLD = "#ffc94a", TEAL = "#2f8f83", MINT = "#8fe0c0", PLUM = "#3a2748", DEAD = "#a08da8";
+const COATS = ["#ff8f6b", "#5cc4b8", "#f2b33d", "#8fa8ff", "#e985b5", "#9ad06b"];
+const SKIN = ["#f3c7a1", "#c98a5e", "#8d5a3c", "#e7ae86"];
+let beat = "open", since = 0, words = false, picked = null, talk = null, askBefore = 0, tried = new Set();
+const cast = new Map(), slips = new Map(), flying = [], plates = [];
+let jig = 0;
+
+// ---- what is said, and when ----
+const go = (b) => { beat = b; since = 0; };
+const speak = (who, text, secs = 4) => { talk = { who, text, until: now + secs }; };
+const SAY = {
+  open: "Everyone takes a numbered slip and eats within seconds. One cook can handle <b>two and a half times</b> this crowd. Go on, ruin it.",
+  fault: "The flame is barely lit. Each plate now takes ages, and these people have somewhere to be.",
+  again: "Anyone who waits too long <b>swaps their number for a new one</b>. Nobody tells the cook, so the old slip stays on the rail.",
+  fixed: "<b>The stove is back to full.</b> That was the whole problem. Watch what happens to dinner.",
+  stuck: "The cook is fast again and <b>still nobody eats</b>. By the time a number is called, its owner has swapped it for a new one. Tap a guest to see their old slips.",
+  choose: "Nothing is broken now. The diner is busy <b>cooking for people who gave up</b>, and that makes more people give up. Hang up a house rule.",
+};
+function director(ev) {
+  for (const e of ev) {
+    if (beat === "fault" && e.type === "ask" && e.again) { speak(e.p.id, "Too slow. I'll take a new number.", 4.5); go("again"); ping(330, .1, "triangle"); }
+    if (e.type === "waste" && ["fixed", "stuck", "choose"].includes(beat) && !(talk && talk.until > now)) speak("cook", `Number ${e.k.n}? Anyone? ${e.k.n}?`, 2.2);
+  }
+  if (beat === "again" && since > 6.5 && sim.line.length >= 15) { sim.fault = false; speak("cook", "Stove's back! Full heat!", 3.5); ping(660, .3); go("fixed"); }
+  if (beat === "fixed" && since > 7) go("stuck");
+  if (beat === "stuck" && since > 12) { go("choose"); askBefore = sim.askRate(); }
+  if (beat === "trying") {
+    if (sim.share() > 0.9 && since > 3 && sim.line.length < 3) { go("won"); ping(523, .2); setTimeout(() => ping(784, .4), 140); }
+    else if (since > 16 && sim.fix === "backoff") go("nope");
+    else if (since > 40) go("nope");
+  }
+  if (beat === "nope" && sim.share() > 0.9) go("won");
+  if (beat === "again2" && since > 11) { sim.fault = false; speak("cook", "Stove's back!", 3); go("back2"); }
+  if (beat === "back2" && since > 2 && sim.share() > 0.9 && sim.line.length < 3) go("proof");
+}
+const RULES = { backoff: "COUNT TO TEN, THEN ASK AGAIN", budget: "ONE SWAP PER TEN GUESTS", shed: "RAIL FULL? COME BACK LATER" };
+function narrate() {
+  const r = (n) => n.toFixed(1);
+  caption(`${beat} ${sim.fix}`, () => {
+    const held = sim.askRate();
+    if (beat === "trying") return { backoff: "People now pause, longer each time, before swapping for another number. Calmer. <b>Watch the rail.</b>", budget: "Almost nobody may swap now. No new pile, so the cook can finally <b>get through the old one</b>.", shed: "With four slips up, newcomers are turned away at once. Harsh, and the rail is <b>already getting shorter</b>." }[sim.fix];
+    if (beat === "nope") return `Polite, and still hungry. Waiting spreads the slips out, but everyone <b>still takes up to four</b>. That is about ${r(held)} a second for a cook who can do 1.5. Try another rule.`;
+    if (beat === "won") return (sim.fix === "shed" ? `<b>Dinner is served.</b> Turning ${sim.totals.refused} people away kept the slips on the rail fresh, so each plate has an owner again. ` : `<b>Dinner is served.</b> New slips fell from ${r(askBefore)} a second to ${r(held)}. The cook can do 1.5, so the pile had to shrink. `) + "Keep the rule up and knock the flame down again?";
+    if (beat === "again2") return "Same accident, new rule. People still miss dinner while the flame is low. <b>Look at the rail this time.</b>";
+    if (beat === "back2") return "Flame's back. Nobody touched anything else.";
+    if (beat === "proof") return "It came back <b>by itself</b>. Slips are requests. Engineers call the pile-up a <b>retry storm</b>, and a system stuck after its cause is gone a <b>metastable failure</b>. You just fixed one.";
+    return SAY[beat];
+  });
+  $("go").textContent = beat === "open" ? "Knock the flame down" : beat === "won" ? "Knock it down again" : "Start over";
+  reveal([["one", ["open", "won", "proof"].includes(beat)], ["fixes", ["choose", "trying", "nope"].includes(beat)], ["stove", ["open", "won"].includes(beat)]]);
+}
+function smash() {
+  if (beat === "open") { sim.fault = true; go("fault"); } else if (beat === "won") { sim.fault = true; go("again2"); } else if (beat === "proof") return location.reload();
+  else return;
+  jig = 1; ping(90, .5, "sawtooth", .12); speak("cook", "My flame! Who did that?", 3);
+}
+
+// ---- layout ----
+const tall = () => W < 760;
+function slotAt(i) {
+  const rows = tall() ? 2 : 1, per = 18 / rows, w = (W - 24) / per, row = Math.floor(i / per);
+  return { x: 12 + w * ((i % per) + 0.5), y: railY() + row * (tk() + 15), w: Math.min(52, w - 5) };
+}
+const tk = () => clamp(H * 0.085, 32, 52);
+const railY = () => 12;
+const railEnd = () => railY() + (tall() ? 2 : 1) * (tk() + 15) + 4;
+const counter = () => railEnd() + (H - railEnd()) * 0.47;
+const size = () => clamp(Math.min((H - counter()) / (tall() ? 200 : 180), tall() ? W / 400 : W / 850), 0.72, 1.6);
+const big = () => clamp(Math.min((counter() - railEnd()) / 128, tall() ? W / 390 : 9), 0.72, 2);
+const cook = () => ({ x: W * (tall() ? 0.36 : 0.44), y: counter() });
+const stove = () => ({ x: W * (tall() ? 0.64 : 0.57), y: counter() });
+const heap = () => ({ x: W * (tall() ? 0.89 : 0.84), y: counter() });
+function seat(i) {
+  const k = size();
+  if (tall()) return { x: W * (0.075 + (i % 6) * 0.158 + (i > 5 ? 0.05 : 0)), y: counter() + 24 + (i > 5 ? 108 : 42) * k, back: i < 6 };
+  return { x: W * (0.07 + i * 0.078), y: counter() + 24 + (52 + (i % 2) * 30) * k, back: i % 2 === 0 };
+}
+
+// ---- things that move ----
+function follow(dt) {
+  const taken = new Set([...cast.values()].filter((a) => !a.leaving || (a.leaving === "ok" && a.gone < 2.6)).map((a) => a.slot));
+  for (const p of sim.people) {
+    if (cast.has(p.id)) continue;
+    let slot = 0; while (taken.has(slot)) slot += 1;
+    taken.add(slot);
+    cast.set(p.id, { p, slot, x: -40, y: seat(Math.min(slot, 11)).y, hop: Math.random() * 6, leaving: null });
+  }
+  for (const [id, a] of cast) {
+    const at = seat(Math.min(a.slot, 11));
+    let to = a.slot > 11 ? -60 : at.x;
+    if (a.leaving) {
+      a.gone += dt; to = a.leaving === "ok" ? W + 70 : -70;
+      if (a.gone < 2.6 && a.leaving === "ok") to = a.slot > 11 ? a.x : at.x;
+      const v = calm() ? 1e4 : (a.leaving === "ok" ? 260 : 210);
+      a.x += clamp(to - a.x, -v * dt, v * dt);
+      if (Math.abs(a.x - to) < 2 && a.gone > 2.7) { cast.delete(id); if (picked === id) picked = null; }
+    } else { a.x = calm() ? to : mix(a.x, to, 1 - Math.exp(-5 * dt)); a.y = mix(a.y, at.y, calm() ? 1 : 1 - Math.exp(-5 * dt)); }
+    a.moving = Math.abs(to - a.x) > 6;
+  }
+  sim.line.forEach((k, i) => {
+    const s = slotAt(i);
+    let q = slips.get(k.n);
+    if (!q) { const a = cast.get(k.p.id); q = { k, x: a ? a.x : s.x, y: a ? a.y - 30 : H, spin: 0 }; slips.set(k.n, q); }
+    const f = calm() ? 1 : 1 - Math.exp(-9 * dt);
+    q.x = mix(q.x, s.x, f); q.y = mix(q.y, s.y, f); q.w = s.w; q.seen = true;
+  });
+  for (const [n, q] of slips) { if (!q.seen) slips.delete(n); q.seen = false; }
+  for (const f of flying) f.t += dt / (calm() ? 0.01 : 0.65);
+  for (let i = flying.length - 1; i >= 0; i--) if (flying[i].t >= 1) { const f = flying.splice(i, 1)[0]; if (f.waste) { plates.push(Math.random() * 6 - 3); ping(150 + Math.random() * 60, .08, "square", .03); } else { ping(700, .1); const a = cast.get(f.id); if (a) a.fed = true; } }
+  if (beat === "won" && plates.length && Math.random() < dt * 6) plates.pop();
+  jig = Math.max(0, jig - dt * 1.6);
+}
+function events(ev) {
+  for (const e of ev) {
+    const a = e.p && cast.get(e.p.id);
+    if (["ok", "lost", "refused"].includes(e.type) && a) { a.leaving = e.type; a.gone = 0; }
+    if (e.type === "served") flying.push({ t: 0, id: e.p.id });
+    if (e.type === "waste") flying.push({ t: 0, waste: true });
+  }
+}
+
+// ---- drawing ----
+function room() {
+  g.fillStyle = PLUM; g.fillRect(0, 0, W, H);
+  const c = counter();
+  const t = tall() ? 26 : 34; // tiles
+  g.strokeStyle = "#45304f"; g.lineWidth = 1;
+  for (let y = railEnd() + 8; y < c; y += t / 2) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  for (let y = railEnd() + 8, r = 0; y < c; y += t / 2, r++) for (let x = (r % 2) * t / 2; x < W; x += t) line(x, y, x, Math.min(c, y + t / 2), "#45304f", 1);
+  // the lamp's warm light over the stove
+  const s = stove(), r = (c - railEnd()) * 1.25, heat = sim.fault ? 0.16 : 0.5;
+  const l = g.createRadialGradient(s.x, c - 30, 5, s.x, c - 30, r);
+  l.addColorStop(0, `rgba(255,190,90,${heat})`); l.addColorStop(1, "rgba(255,190,90,0)");
+  g.fillStyle = l; g.fillRect(0, railEnd(), W, c - railEnd());
+  // lamp, shelf and window
+  const ly = railEnd() + (tall() ? 4 : 20), lw = tall() ? 22 : 34;
+  line(s.x, railEnd() - 8, s.x, ly, "#1a1022", 3);
+  g.beginPath(); g.moveTo(s.x - lw, ly + lw * 0.7); g.quadraticCurveTo(s.x, ly - lw * 0.7, s.x + lw, ly + lw * 0.7); g.closePath(); g.fillStyle = TOMATO; g.fill();
+  g.beginPath(); g.ellipse(s.x, ly + lw * 0.7, lw * 0.5, lw * 0.16, 0, 0, 7); g.fillStyle = sim.fault ? "#c98a5e" : "#ffe9b0"; g.fill();
+  if (!tall()) {
+    const wx = 36, wy = railEnd() + 22, ww = W * 0.11, wh = (c - railEnd()) * 0.62;
+    box(wx - 7, wy - 7, ww + 14, wh + 14, 6, "#1a1022"); box(wx, wy, ww, wh, 3, "#2b3f75"); dot(wx + ww * 0.68, wy + wh * 0.3, 17, "#ffeec2"); dot(wx + ww * 0.68 + 8, wy + wh * 0.3 - 4, 14, "#2b3f75");
+    for (let i = 0; i < 5; i++) { const q = 18 + (i * 37 % 30); box(wx + i * ww / 5, wy + wh - q, ww / 5 - 2, q, 0, "#1c2950"); }
+    box(wx - 7, wy + wh, ww + 14, 16, 3, "#1a1022"); line(wx + ww / 2, wy, wx + ww / 2, wy + wh, "#1a1022", 5);
+    const sx = W * 0.68, sy = c - 74; if (sy > railEnd() + 96) { box(sx, sy, W * 0.13, 7, 2, "#c98a5e"); for (let i = 0; i < 6; i++) { const h = 20 + (i * 13) % 17; box(sx + 9 + i * W * 0.0205, sy - h, W * 0.0145, h, 4, [TEAL, GOLD, "#e985b5", TOMATO, "#8fa8ff", MINT][i]); box(sx + 11 + i * W * 0.0205, sy - h - 5, W * 0.0145 - 4, 6, 2, CREAM); } }
+  }
+  // house rule
+  if (sim.fix) {
+    const x = W * (tall() ? 0.135 : 0.25), y = railEnd() + 14, w = tall() ? 88 : 150, ls = wrap(RULES[sim.fix], w - 12, tall() ? 11 : 15, 800), h = ls.length * (tall() ? 14 : 19) + 14;
+    line(x - w / 3, railEnd() - 4, x - w / 3, y, CREAM, 1.5); line(x + w / 3, railEnd() - 4, x + w / 3, y, CREAM, 1.5);
+    box(x - w / 2, y, w, h, 5, GOLD); ls.forEach((q, i) => put(q, x, y + 7 + (i + 0.5) * (tall() ? 14 : 19), tall() ? 11 : 15, INK, { weight: 800 }));
+  }
+}
+function board() {
+  const w = tall() ? (words ? 100 : 82) : 150, x = tall() ? W - w - 8 : W * 0.87 - 20, y = railEnd() + 16, h = tall() ? 48 : 70, pc = Math.round(sim.share() * 100);
+  box(x, y, w, h, 7, "#173b3a"); rr(x, y, w, h, 7); g.strokeStyle = "#c98a5e"; g.lineWidth = 3; g.stroke();
+  put(words ? "requests served" : "got dinner", x + w / 2, y + h * 0.24, tall() ? 11 : 15, "#cfeee2");
+  put(`${pc}%`, x + w / 2, y + h * 0.64, tall() ? 22 : 34, pc > 80 ? MINT : pc > 30 ? GOLD : "#ff9d86", { weight: 800 });
+}
+function rail() {
+  const rows = tall() ? 2 : 1;
+  for (let r = 0; r < rows; r++) { const y = railY() + r * (tk() + 15); box(6, y - 5, W - 12, 7, 3, "#d9c6da"); box(6, y - 1, W - 12, 3, 2, "#a58fa9"); }
+  for (const q of slips.values()) {
+    const { k } = q, h = tk(), w = q.w || 34, sway = calm() ? 0 : Math.sin(now * 2 + k.n) * 0.03;
+    g.save(); g.translate(q.x, q.y); g.rotate(sway + (k.dead ? 0.1 : 0)); g.globalAlpha = k.dead ? 0.85 : 1;
+    box(-w / 2, 0, w, h, 2, k.dead ? DEAD : CREAM);
+    box(-w / 2, 0, w, 7, 1, k.dead ? "#76657d" : k.go > 1 ? TOMATO : TEAL);
+    put(String(k.n), 0, h * 0.52, clamp(w * 0.42, 12, 18), k.dead ? INK : INK, { weight: 800 });
+    if (k.dead) line(-w * 0.34, h * 0.52, w * 0.34, h * 0.52, INK, 2);
+    dot(0, h - 7, 4, COATS[k.p.id % 6]);
+    g.globalAlpha = 1; g.restore();
+  }
+}
+function kitchen() {
+  const c = cook(), s = stove(), k = big(), low = sim.fault, job = sim.job;
+  const stir = calm() ? 0 : Math.sin(now * (low ? 3 : 15)) * 3;
+  // cook
+  g.save(); g.translate(c.x, c.y); g.scale(k, k);
+  const nod = calm() ? 0 : Math.sin(now * 5) * 1.2;
+  box(-27, -52, 54, 70, 20, "#fff"); box(-5, -48, 10, 50, 3, "#e9dfe9");
+  g.translate(0, nod);
+  dot(0, -66, 21, SKIN[0]);
+  box(-19, -104, 38, 30, 12, "#fff"); box(-20, -84, 40, 9, 4, "#e9dfe9");
+  const worry = low || (sim.share() < 0.4);
+  dot(-7, -68, 2.6, INK); dot(8, -68, 2.6, INK);
+  line(-12, worry ? -74 : -75, -4, worry ? -77 : -75, INK, 2); line(4, worry ? -77 : -75, 13, worry ? -74 : -75, INK, 2);
+  g.beginPath(); g.ellipse(-7, -57, 9, 4, 0.25, 0, 7); g.ellipse(8, -57, 9, 4, -0.25, 0, 7); g.fillStyle = "#6b3f2a"; g.fill();
+  g.restore();
+  // arm to pan
+  g.lineCap = "round";
+  line(c.x + 18 * k, c.y - 36 * k, s.x - 50 * k + stir, s.y - 30 * k, "#fff", 13 * k); dot(s.x - 50 * k + stir, s.y - 30 * k, 7 * k, SKIN[0]);
+  // stove
+  g.save(); g.translate(s.x, s.y); g.scale(k, k); g.rotate(jig ? Math.sin(jig * 30) * 0.06 * jig : 0);
+  box(-34, -16, 68, 18, 5, "#15101c");
+  const n = low ? 2 : 5;
+  for (let i = 0; i < n; i++) {
+    const x = low ? -6 + i * 12 : -24 + i * 12, h = (low ? 4 : 13) + (calm() ? 0 : Math.sin(now * 14 + i * 2) * (low ? 1 : 3));
+    g.beginPath(); g.moveTo(x - 6, -15); g.quadraticCurveTo(x - 4, -15 - h, x, -18 - h); g.quadraticCurveTo(x + 4, -15 - h, x + 6, -15); g.closePath(); g.fillStyle = low ? "#6f8dff" : i % 2 ? GOLD : TOMATO; g.fill();
+  }
+  g.translate(stir, -28); box(-30, -7, 60, 12, 6, "#2c2436"); line(-28, -2, -52, -3, "#2c2436", 7);
+  if (job) {
+    const d = job.done;
+    dot(0, -9, 10, "#fff"); dot(0, -9, 5 + 1 * d, GOLD);
+    g.beginPath(); g.arc(0, -36, 11, 0, 7); g.strokeStyle = "rgba(255,243,222,.3)"; g.lineWidth = 5; g.stroke();
+    g.beginPath(); g.arc(0, -36, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d); g.strokeStyle = low ? "#8fa8ff" : MINT; g.stroke();
+    box(18, -46, 30, 20, 3, job.k.dead ? DEAD : CREAM); put(String(job.k.n), 33, -35, 13, INK, { weight: 800 });
+  }
+  g.restore();
+  // plates nobody claimed
+  const h = heap(), n2 = plates.length, per = tall() ? 11 : 13, ph = (tall() ? 5.4 : 6) * k;
+  const shown = Math.min(n2, per * (tall() ? 2 : 3));
+  for (let i = 0; i < shown; i++) {
+    const col = Math.floor(i / per), x = h.x - col * (tall() ? 39 : 50) * k + plates[i] + (calm() ? 0 : Math.sin(now * 2 + col) * (i % per) * 0.25), y = h.y - 5 - (i % per) * ph;
+    g.beginPath(); g.ellipse(x, y, 19 * k, 6 * k, 0, 0, 7); g.fillStyle = "#cdb9cf"; g.fill();
+    g.beginPath(); g.ellipse(x, y - 2 * k, 19 * k, 6 * k, 0, 0, 7); g.fillStyle = CREAM; g.fill();
+    g.beginPath(); g.ellipse(x, y - 3.5 * k, 11 * k, 3.5 * k, 0, 0, 7); g.fillStyle = "#b89a7a"; g.fill();
+  }
+}
+function bar() {
+  const c = counter();
+  box(0, c, W, 24, 0, "#f08a5d"); box(0, c + 24, W, H, 0, "#7a2f4b"); box(0, c + 24, W, 6, 0, "#571d37");
+  for (let x = 0; x < W; x += 44) box(x + 5, c + 38, 34, H, 5, "#8c3a57");
+  g.fillStyle = "rgba(33,22,43,.55)"; g.fillRect(0, mix(c, H, 0.55), W, H);
+  const h = heap();
+  if (plates.length || sim.totals.waste) put(words ? `wasted work: ${sim.totals.waste}` : `no owner: ${sim.totals.waste}`, clamp(h.x, 60, W - 62), c + 12.5, tall() ? 13 : 16, INK, { weight: 800 });
+}
+function guest(a) {
+  const { p } = a, k = size(), ratio = p.state === "wait" ? clamp((sim.t - p.asked) / sim.c.patience, 0, 1) : 0;
+  const mood = a.leaving === "ok" ? 3 : a.leaving === "refused" ? 1 : a.leaving ? 0 : p.state === "pause" ? 2 : p.tries > 2 ? 0 : p.tries > 1 || ratio > 0.6 ? 1 : 2;
+  const hop = calm() ? 0 : a.moving ? Math.abs(Math.sin(now * 11 + a.hop)) * 5 : mood === 0 ? Math.abs(Math.sin(now * 9 + a.hop)) * 2 : Math.sin(now * 2 + a.hop);
+  const coat = COATS[p.id % 6], skin = SKIN[p.id % 4];
+  g.save(); g.translate(a.x, a.y - hop); g.scale(k, k);
+  if (picked === p.id) { g.beginPath(); g.arc(0, 0, 30, 0, 7); g.strokeStyle = GOLD; g.lineWidth = 4; g.stroke(); }
+  g.beginPath(); g.moveTo(-32, 190); g.quadraticCurveTo(-33, 20, -8, 17); g.lineTo(8, 17); g.quadraticCurveTo(33, 20, 32, 190); g.closePath(); g.fillStyle = coat; g.fill();
+  g.globalAlpha = 0.22; line(0, 24, 0, 190, INK, 2); dot(0, 44, 2.5, INK); dot(0, 64, 2.5, INK); g.globalAlpha = 1;
+  box(-6, 10, 12, 12, 4, skin);
+  const hair = ["#3a2026", "#e9d8c8", "#c4522e", "#17121e"][(p.id * 7) % 4];
+  if (p.id % 3 === 0) dot(0, -4, 21, hair);
+  dot(0, 0, 18, skin);
+  g.beginPath(); g.arc(0, -3, 18.5, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fillStyle = hair; g.fill();
+  if (p.id % 3 === 1) dot(0, -20, 8, hair);
+  if (p.state === "pause" && !a.leaving) { line(-9, 2, -4, 2, INK, 2); line(4, 2, 9, 2, INK, 2); }
+  else { dot(-6.5, 2, 2.3, INK); dot(6.5, 2, 2.3, INK); }
+  if (mood === 0) { line(-11, -4, -3, -1, INK, 2.4); line(11, -4, 3, -1, INK, 2.4); }
+  g.beginPath(); g.lineCap = "round"; g.strokeStyle = INK; g.lineWidth = 2.2;
+  if (mood === 3) g.arc(0, 6, 5, 0.2, 2.9); else if (mood === 0) g.arc(0, 13, 5, 3.5, 5.9); else { g.moveTo(-4, 10); g.lineTo(4, mood === 1 ? 8.5 : 10); }
+  g.stroke();
+  if (a.leaving === "ok") { g.beginPath(); g.ellipse(22, 30, 15, 5, 0, 0, 7); g.fillStyle = "#fff"; g.fill(); dot(22, 27, 6, GOLD); }
+  else if (!a.leaving) {
+    g.lineCap = "round"; g.globalAlpha = 0.3; line(19, 64, 23, 47, INK, 15); g.globalAlpha = 1; line(20, 62, 23, 46, coat, 12); dot(22, 43, 6, skin);
+    g.save(); g.translate(21, 32); g.rotate(0.12); box(-13, -10, 28, 21, 3, p.state === "pause" ? DEAD : CREAM); box(-13, -10, 28, 5, 1, p.tries > 1 ? TOMATO : TEAL); put(String(p.slip ? p.slip.n : ""), 1, 3, 13, INK, { weight: 800 }); g.restore();
+    if (p.state === "wait") { // patience running out
+      g.save(); g.translate(21, 32); g.rotate(0.12); box(-13, 11, 28, 6, 2, INK); box(-12, 12, 26 * (1 - ratio), 4, 1.5, ratio > 0.6 ? "#ff9d86" : MINT); g.restore();
+    } else for (let i = 0; i < 3; i++) { g.globalAlpha = calm() || Math.floor(now * 2.5) % 3 >= i ? 1 : 0.3; dot(-9 + i * 9, -33, 3, CREAM); g.globalAlpha = 1; }
+  } else if (a.leaving === "lost") put("!", 24, -16, 24, "#ff9d86", { weight: 800 });
+  g.restore();
+}
+function threads() {
+  const a = cast.get(picked); if (!a || a.leaving) return;
+  for (const q of slips.values()) if (q.k.p.id === picked) {
+    g.beginPath(); g.moveTo(a.x, a.y - 20 * size()); g.quadraticCurveTo(a.x, (a.y + q.y) / 2, q.x, q.y + tk()); g.strokeStyle = q.k.dead ? "#ff9d86" : MINT; g.lineWidth = 3; g.setLineDash(q.k.dead ? [6, 5] : []); g.stroke(); g.setLineDash([]);
+    rr(q.x - (q.w || 34) / 2 - 2, q.y - 2, (q.w || 34) + 4, tk() + 4, 4); g.strokeStyle = q.k.dead ? "#ff9d86" : MINT; g.lineWidth = 3; g.stroke();
+  }
+}
+function tags() {
+  if (!words) return;
+  const tag = (t, x, y) => { g.font = `700 12px ${FONT}`; const w = g.measureText(t).width + 14; x = clamp(x, w / 2 + 4, W - w / 2 - 4); box(x - w / 2, y - 10, w, 20, 4, "#0d3340"); put(t, x, y, 12, "#9be8ff", { weight: 700 }); };
+  const c = cook(), s = stove();
+  tag(`queue: ${sim.line.length} waiting`, W / 2, railEnd() - 2);
+  tag(sim.fault ? "service: 7 s each" : "service: 1.5 a second", s.x, s.y + 40);
+  tag(`requests: ${sim.askRate().toFixed(1)} a second`, W * 0.2, c.y + 40);
+}
+function draw(dt) {
+  follow(dt);
+  g.save(); if (jig && !calm()) g.translate(Math.sin(jig * 40) * 6 * jig, 0);
+  room(); board(); kitchen(); bar(); rail();
+  const all = [...cast.values()].sort((a, b) => a.y - b.y);
+  for (const a of all) guest(a);
+  threads();
+  for (const f of flying) {
+    const s = stove(), a = cast.get(f.id), to = f.waste ? { x: heap().x, y: heap().y - Math.min(9, plates.length) * 6 } : a ? { x: a.x + 20, y: a.y + 20 } : { x: s.x, y: s.y };
+    const t = clamp(f.t, 0, 1), x = mix(s.x, to.x, t), y = mix(s.y - 40, to.y, t) - Math.sin(t * Math.PI) * 46;
+    g.beginPath(); g.ellipse(x, y, 17, 6, 0, 0, 7); g.fillStyle = "#fff"; g.fill(); dot(x, y - 3, 6, f.waste ? "#b89a7a" : GOLD);
+  }
+  tags(); g.restore();
+  if (talk && talk.until > now && !(picked && talk.who === "cook")) {
+    const a = cast.get(talk.who), c = cook();
+    if (talk.who === "cook") bubble(c.x, c.y - 106 * big(), talk.text, { size: tall() ? 14 : 17 });
+    else if (a && !a.leaving) bubble(a.x, a.y - 40 * size(), talk.text, { size: tall() ? 14 : 17 });
+  } else if (picked && cast.get(picked) && !cast.get(picked).leaving) {
+    const a = cast.get(picked), n = a.p.slips.filter((k) => k.dead && !k.finished && sim.line.includes(k)).length;
+    bubble(a.x, a.y - 40 * size(), n ? `I want one dinner. I've taken ${a.p.tries} numbers, and ${n} old ${n > 1 ? "ones are" : "one is"} still up there.` : a.p.tries > 1 ? `That's ${a.p.tries} numbers now, and I'm still hungry.` : `I'm number ${a.p.slip.n}. I'll give it ${sim.c.patience} seconds.`, { size: tall() ? 14 : 17, max: 260 });
+  } else if (beat === "open" && now > 2) bubble(stove().x, stove().y - 50 * big(), "Tap the stove", { size: tall() ? 14 : 17, bg: GOLD });
+  const s = stove(), k = big(); over($("stove"), s.x - 46 * k, s.y - 62 * k, 92 * k, 70 * k);
+  spots();
+  narrate();
+}
+// Every guest in the scene is a real button, so that tapping and tabbing both work.
+const pool = [];
+function spots() {
+  const all = [...cast.values()].filter((a) => !a.leaving && a.slot < 12).sort((a, b) => a.slot - b.slot), k = size();
+  for (let i = 0; i < 12; i++) {
+    let b = pool[i];
+    if (!b) { b = document.createElement("button"); b.className = "hot"; b.addEventListener("click", () => { picked = picked === b.guest ? null : b.guest; talk = null; }); $("guests").append(b); pool.push(b); }
+    const a = all.find((q) => q.slot === i);
+    b.hidden = !a; if (!a) continue;
+    b.guest = a.p.id; over(b, a.x - 24, a.y - 24 * k, 48, 60 * k);
+    const name = `Guest holding number ${a.p.slip ? a.p.slip.n : ""}, has asked ${a.p.tries} ${a.p.tries > 1 ? "times" : "time"}`;
+    if (b.title !== name) { b.title = name; b.setAttribute("aria-label", name); }
+  }
+}
+function step(dt) {
+  since += dt; sim.step(dt);
+  const ev = sim.drain(); follow(0); events(ev); director(ev);
+}
+shell();
+$("go").addEventListener("click", smash); $("stove").addEventListener("click", smash);
+$("words").addEventListener("click", () => { words = !words; $("words").setAttribute("aria-pressed", words); $("words").textContent = words ? "Plain words" : "Engineer words"; });
+for (const b of $("fixes").children) b.addEventListener("click", () => {
+  sim.fix = b.dataset.fix; for (const o of $("fixes").children) o.setAttribute("aria-pressed", o === b);
+  tried.add(sim.fix); picked = null; go("trying"); ping(440, .1, "triangle");
+});
+run(step, draw, () => (beat === "trying" && sim.fix !== "backoff" && since > 6 ? 1.8 : 1.15));
+</script>
+</body>
+</html>

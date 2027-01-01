@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="light dark">
+<title>Faultline sketch B: Clatter</title>
+<style>
+:root{color-scheme:light dark;--bg:#bfe3ea;--ink:#14233b;--soft:#31506a;--focus:#d6006c;--plate:#fff;--lever:#1d4ed8;--font:"Avenir Next","Century Gothic",Futura,"Trebuchet MS",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0e2230;--ink:#e9f6f8;--soft:#a5c6d0;--focus:#ffd23f;--plate:#173547;--lever:#7aa2ff}}
+*{box-sizing:border-box;margin:0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{min-height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:500 16px/1.4 var(--font)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 14px}
+header h1{font-size:20px;line-height:1.1;flex:1}
+header h1 small{display:block;font-size:12px;font-weight:500;color:var(--soft);letter-spacing:0;text-transform:none;margin-top:2px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+header button{min-height:44px;padding:0 10px;border:0;background:none;font-size:14px;font-weight:600;border-radius:8px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.stage{position:relative;flex:1;min-height:360px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hot{position:absolute;background:none;border:0;border-radius:18px;padding:0}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.panel{padding:12px 14px calc(14px + env(safe-area-inset-bottom));max-width:980px;width:100%;margin:0 auto}
+#say{min-height:4.2em;font-size:17px;max-width:62ch}
+#say b{font-weight:800}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1 1 0;min-width:104px;min-height:58px;padding:6px 10px;font-weight:700;font-size:15px;line-height:1.2}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:800px){.panel{display:flex;gap:24px;align-items:center}#say{flex:1;min-height:5.6em;font-size:18px}.row{margin:0;flex:1}header{padding:8px 24px}}
+header h1{font-weight:800}
+#go,.row button{border:3px solid var(--ink);border-radius:40px;background:var(--plate)}
+.row button{display:flex;align-items:center;gap:8px;text-align:left;justify-content:flex-start}
+#go{justify-content:center;text-align:center}
+.row button[data-fix]::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
+.row button[aria-pressed=true]{background:#ffd23f;color:#14233b;border-color:#14233b}
+.row button[aria-pressed=true]::before{background:#e5484d;transform:scale(1.15)}
+#wheel{touch-action:none;border-radius:50%;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#wheel:active{cursor:grabbing}
+@media(max-width:560px){#fixes{flex-direction:column;gap:6px}#fixes button{min-height:44px;flex:none}#say{min-height:5.6em;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.row button::before{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Faultline <small>Sketch B. A toy model, not the real engine.</small></h1>
+<button id="sound" aria-pressed="false">Sound off</button>
+<button id="pause">Pause</button>
+<button id="again">Restart</button>
+</header>
+<div class="stage">
+<canvas id="scene" role="img" aria-label="A marble machine. Marbles roll down a zigzag track to a wheel that lets them through one at a time. Marbles that wait too long fade, and a spring at the top throws in copies of them."></canvas>
+<button class="hot" id="wheel" aria-label="Hold the wheel. Press and hold, or press Enter to grab it and Enter again to let go."></button>
+</div>
+<div class="panel">
+<p id="say" aria-live="polite"></p>
+<div class="row" id="fixes" hidden>
+<button data-fix="backoff" aria-pressed="false">Slow the springs down</button>
+<button data-fix="budget" aria-pressed="false">Lock the springs</button>
+<button data-fix="shed" aria-pressed="false">Shut the gate when it's full</button>
+</div>
+<div class="row" id="one"><button id="go">Grab the wheel</button></div>
+</div>
+<script>
+// The toy model. Same proportions as Faultline's engine (room for 2.5x the normal traffic,
+// up to 4 tries each), but it is a sketch, not that engine.
+function makeSim(o) {
+  const c = Object.assign({ rate: 0.6, work: 1 / 1.5, slow: 7, patience: 3.5, cap: 18, tries: 4, lane: 4, roll: 0, seed: 7 }, o);
+  let seed = c.seed;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+  const s = {
+    c, t: 0, people: [], line: [], job: null, fault: false, fix: null, ev: [],
+    next: 0.4, pid: 0, num: 0, tokens: 1, asks: [], ends: [], totals: { ok: 0, lost: 0, waste: 0, refused: 0 },
+  };
+  const say = (type, d) => s.ev.push(Object.assign({ type, t: s.t }, d));
+  const gone = (p, how) => {
+    p.state = how; p.ended = s.t;
+    s.ends.push({ t: s.t, ok: how === "ok" });
+    s.totals[how === "ok" ? "ok" : how === "refused" ? "refused" : "lost"] += 1;
+    say(how, { p });
+  };
+  const ask = (p) => {
+    if (s.fix === "shed" && s.line.length >= c.lane) { gone(p, "refused"); return; }
+    p.tries += 1; p.asked = s.t; p.state = "wait";
+    const k = { n: ++s.num, p, t: s.t, go: p.tries, dead: false };
+    p.slip = k; s.asks.push(s.t);
+    if (s.line.length < c.cap) { s.line.push(k); p.slips.push(k); } else { k.dropped = true; }
+    say("ask", { p, k, again: p.tries > 1 });
+  };
+  const late = (p) => {
+    p.slip.dead = true;
+    say("late", { p, k: p.slip });
+    const most = s.fix === "budget" ? 3 : c.tries;
+    if (p.tries >= most) { gone(p, "lost"); return; }
+    if (s.fix === "budget") {
+      if (s.tokens < 1) { gone(p, "lost"); return; }
+      s.tokens -= 1;
+    }
+    if (s.fix === "backoff") {
+      p.state = "pause"; p.from = s.t;
+      p.until = s.t + rnd() * 1.2 * 2 ** (p.tries - 1);
+    } else ask(p);
+  };
+  s.step = (dt) => {
+    s.t += dt;
+    if (s.t >= s.next) {
+      s.next += (0.85 + rnd() * 0.3) / c.rate;
+      const p = { id: ++s.pid, tries: 0, born: s.t, slips: [], state: "wait" };
+      s.people.push(p);
+      s.tokens = Math.min(1, s.tokens + 0.1);
+      say("arrive", { p });
+      ask(p);
+    }
+    for (const p of s.people) {
+      if (p.state === "wait" && s.t - p.asked >= c.patience) late(p);
+      else if (p.state === "pause" && s.t >= p.until) ask(p);
+    }
+    s.people = s.people.filter((p) => p.state === "wait" || p.state === "pause");
+    if (!s.job && s.line.length && s.t - s.line[0].t >= c.roll) { s.job = { k: s.line.shift(), done: 0 }; say("start", { k: s.job.k }); }
+    if (s.job) {
+      s.job.done += dt / (s.fault ? c.slow : c.work);
+      if (s.job.done >= 1) {
+        const k = s.job.k; s.job = null; k.finished = true;
+        if (!k.dead && k.p.state === "wait") { say("served", { k, p: k.p }); gone(k.p, "ok"); }
+        else { s.totals.waste += 1; say("waste", { k }); }
+      }
+    }
+    while (s.asks.length && s.asks[0] < s.t - 6) s.asks.shift();
+    while (s.ends.length && s.ends[0].t < s.t - 7) s.ends.shift();
+  };
+  s.askRate = () => s.asks.length / Math.min(6, Math.max(1, s.t));
+  // Anyone already kept past their patience counts as not served, even before they leave.
+  s.share = () => {
+    const ok = s.ends.filter((e) => e.ok).length, no = s.ends.length - ok + s.people.filter((p) => s.t - p.born > c.patience).length;
+    return ok + no ? ok / (ok + no) : 1;
+  };
+  s.drain = () => { const e = s.ev; s.ev = []; return e; };
+  return s;
+}
+const FONT = '"Avenir Next", "Century Gothic", Futura, "Trebuchet MS", system-ui, sans-serif';
+const $ = (id) => document.getElementById(id);
+const calmQ = matchMedia("(prefers-reduced-motion: reduce)");
+const darkQ = matchMedia("(prefers-color-scheme: dark)");
+const calm = () => calmQ.matches;
+const cv = $("scene"), g = cv.getContext("2d");
+let W = 390, H = 500, paused = false, now = 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3;
+function fit() {
+  const b = cv.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1);
+  W = b.width; H = b.height;
+  const w = Math.round(W * d), h = Math.round(H * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  g.setTransform(d, 0, 0, d, 0, 0);
+}
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+}
+const box = (x, y, w, h, r, c) => { rr(x, y, w, h, r); g.fillStyle = c; g.fill(); };
+const dot = (x, y, r, c) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fillStyle = c; g.fill(); };
+const line = (x1, y1, x2, y2, c, w) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
+function put(str, x, y, size, c, o = {}) {
+  g.font = `${o.weight || 600} ${size}px ${o.font || FONT}`; g.textAlign = o.align || "center"; g.textBaseline = "middle";
+  g.fillStyle = c; g.fillText(str, x, y);
+}
+function wrap(str, max, size, weight = 600) {
+  g.font = `${weight} ${size}px ${FONT}`;
+  const out = []; let cur = "";
+  for (const w of str.split(" ")) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (g.measureText(next).width > max && cur) { out.push(cur); cur = w; } else cur = next;
+  }
+  out.push(cur); return out;
+}
+// A speech bubble whose tail points at (x, y). It stays inside the scene.
+function bubble(x, y, str, o = {}) {
+  const size = o.size || 15, lh = size * 1.3, lines = wrap(str, Math.min(o.max || 230, W - 40), size);
+  g.font = `600 ${size}px ${FONT}`;
+  const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 26, h = lines.length * lh + 18;
+  const up = y - h - 16 > 4 && !o.below;
+  const bx = clamp(x - w / 2, 8, W - w - 8), by = up ? y - h - 14 : y + 14;
+  const tx = clamp(x, bx + 18, bx + w - 18);
+  rr(bx, by, w, h, 13); g.fillStyle = o.bg || "#fff"; g.fill();
+  g.beginPath(); g.moveTo(tx - 9, up ? by + h - 1 : by + 1); g.lineTo(x, y); g.lineTo(tx + 9, up ? by + h - 1 : by + 1); g.closePath(); g.fill();
+  lines.forEach((l, i) => put(l, bx + w / 2, by + 9 + lh * (i + 0.5), size, o.fg || "#1d1726"));
+}
+// Places a real button over something drawn in the scene, so that it can be focused and pressed.
+function over(el, x, y, w, h) {
+  Object.assign(el.style, { left: `${Math.round(x)}px`, top: `${Math.round(y)}px`, width: `${Math.round(w)}px`, height: `${Math.round(h)}px` });
+}
+// The caption is read aloud, so it changes once per moment of the story and not with every number.
+let lastSaid = "";
+function caption(moment, words) { if (moment !== lastSaid) { lastSaid = moment; $("say").innerHTML = words(); } }
+// Hides or shows controls. If the focused one goes away, focus moves to the next thing to press.
+function reveal(pairs) {
+  let lost = false;
+  for (const [id, on] of pairs) { const el = $(id); if (el.hidden === on) { if (!on && el.contains(document.activeElement)) lost = true; el.hidden = !on; } }
+  if (!lost) return;
+  const next = ["fixes", "guess", "one"].map((id) => document.getElementById(id)).find((el) => el && !el.hidden);
+  if (next) next.querySelector("button").focus(); else { $("say").tabIndex = -1; $("say").focus(); }
+}
+// Sound is off until asked for.
+let audio = null, loud = false;
+function ping(f, len = 0.12, type = "sine", vol = 0.08) {
+  if (!loud || !audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(v); v.connect(audio.destination); o.start(t); o.stop(t + len);
+}
+function shell() {
+  $("pause").addEventListener("click", () => {
+    paused = !paused; $("pause").textContent = paused ? "Play" : "Pause";
+  });
+  $("sound").addEventListener("click", () => {
+    loud = !loud; if (loud && !audio) audio = new AudioContext();
+    $("sound").setAttribute("aria-pressed", loud); $("sound").textContent = loud ? "Sound on" : "Sound off";
+  });
+  $("again").addEventListener("click", () => location.reload());
+}
+function run(step, draw, speed = () => 1) {
+  let last = performance.now(), owed = 0, painted = -1e9;
+  const frame = (ms) => {
+    const dt = Math.min(0.06, (ms - last) / 1000); last = ms;
+    if (!paused) {
+      now += dt; owed += dt * speed();
+      let most = 12;
+      while (owed >= 1 / 30 && most--) { step(1 / 30); owed -= 1 / 30; }
+      if (most < 0) owed = 0;
+    }
+    // With reduced motion the picture changes in steps, twice a second, and nothing glides.
+    if (!calm() || ms - painted > 500) { fit(); draw(calm() ? 1 : dt); painted = ms; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+const sim = makeSim({ seed: 11, rate: 1.2, work: 1 / 3, slow: 4, patience: 4.4, cap: 34, lane: 7, roll: 1.9 });
+const BLUE = "#1d4ed8", RED = "#e5484d", YEL = "#ffd23f", ORANGE = "#ff8a1f", GREEN = "#12a150";
+const pal = () => darkQ.matches
+  ? { ink: "#e9f6f8", plate: "#173547", back: "#12303f", peg: "#1d4558", track: "#6fd3c3", dead: "#7c95a0", bin: "#1b3c4e", hole: "#0b1b26" }
+  : { ink: "#14233b", plate: "#ffffff", back: "#d5eef2", peg: "#b2d9e1", track: "#0f766e", dead: "#8ba3ad", bin: "#9fcdd7", hole: "#14233b" };
+let beat = "open", since = 0, grab = false, held = 0, first = true, before = 0, angle = 0, kick = 0;
+const balls = new Map(), air = [], good = [], bad = [];
+let bell = 0, lid = 0;
+
+const go = (b) => { beat = b; since = 0; };
+// Two moments do the teaching: the visitor's own finger is the fault, and letting go does not undo it.
+function director(ev) {
+  for (const e of ev) if (e.type === "ask" && e.again) { kick = 1; ping(240, .05, "square", .03); }
+  if (beat === "held" && sim.line.length > 30 && since > 7) go("full");
+  if (beat === "loose" && since > 7) { if (sim.share() > 0.6) go("open"); else { go("loop"); before = sim.askRate(); } }
+  if (beat === "loop" && since > 13) go("choose");
+  if (beat === "trying") { if (sim.share() > 0.9 && since > 3 && sim.line.length < 4) { go("won"); [523, 659, 784].forEach((f, i) => setTimeout(() => ping(f, .3), i * 110)); } else if (since > 15 && sim.fix === "backoff") go("nope"); }
+  if (beat === "nope" && sim.share() > 0.9) go("won");
+  if (beat === "loose2" && since > 2 && sim.share() > 0.9 && sim.line.length < 4) go("proof");
+}
+function hold(on) {
+  if (grab === on) return;
+  if (on && !["open", "held", "won", "loose", "loose2"].includes(beat)) return;
+  grab = on; sim.fault = on;
+  if (on) { ping(110, .15, "sawtooth"); go(beat === "won" || beat === "loose2" ? "held2" : "held"); held = sim.t; }
+  else if (beat === "held2") go(since < 5 ? "won" : "loose2");
+  else if (sim.line.length < 10) go("open"); // let go too early: it recovers, and says so
+  else go("loose");
+  first = false;
+}
+function narrate() {
+  const r = (n) => n.toFixed(1);
+  caption(`${beat} ${sim.fix} ${first} ${beat === "held2" && since >= 5}`, () => {
+  let t = {
+    open: first ? "Blue marbles go in, the wheel lets them out, the bell rings. Now <b>put your finger on the wheel and keep it there</b>." : "You let go early, so it can catch up by itself. Small slips heal. <b>Hold on for longer.</b>",
+    held: "Keep holding. Each marble fades as it waits. When it is fully grey it is <b>too late</b>, and a spring throws in a copy.",
+    full: "Track full, mostly with copies. <b>Now let go.</b> You were the only thing wrong with this machine.",
+    loose: "<b>You let go.</b> The wheel is spinning at full speed. Listen for the bell.",
+    loop: `No bell. The wheel takes 3 marbles a second and ${r(sim.askRate())} keep arriving. By the time one reaches the wheel it is already grey, <b>so another copy is thrown in</b>. That is the loop.`,
+    choose: "Nobody is touching it, and it cannot stop on its own. <b>Pull one lever.</b>",
+    nope: `The springs fire later, and just as many times. ${r(sim.askRate())} a second still arrive at a wheel that takes 3. <b>Still no bell.</b> Pull a different lever.`,
+    won: (sim.fix === "shed" ? `<b>Hear that?</b> The gate bounced ${sim.totals.refused} marbles straight off, so the ones inside still had colour when they reached the wheel.` : `<b>Hear that?</b> Arrivals dropped from ${r(before)} a second to ${r(sim.askRate())}. The wheel takes 3, so the track had to empty.`) + " Leave the lever where it is and grab the wheel again.",
+    held2: since < 5 ? "Hold on. Same finger, same wheel." : "No pile of copies this time. <b>Let go whenever you like.</b>",
+    loose2: "Hands off. Watch it clear.",
+    proof: "<b>It put itself right.</b> Marbles are requests, copies are retries, the wheel is a busy server. The loop you broke is a <b>retry storm</b>. Being stuck after you let go is called <b>metastable failure</b>.",
+  }[beat];
+  if (beat === "trying") t = { backoff: "The springs now wait a while before each throw. <b>Is the track getting shorter?</b>", budget: "Springs locked, bar one throw for every ten marbles. The wheel can <b>catch up on the old grey ones</b>.", shed: "The gate shuts while seven are waiting. Newcomers bounce off at once, and <b>the track drains</b>." }[sim.fix];
+  return t;
+  });
+  const pulling = ["choose", "trying", "nope"].includes(beat);
+  $("go").textContent = beat === "proof" ? "Play again" : grab ? "Let go of the wheel" : "Grab the wheel";
+  reveal([["fixes", pulling], ["one", !pulling && !["loose", "loop", "loose2"].includes(beat)], ["wheel", ["open", "held", "full", "won", "held2"].includes(beat)]]);
+}
+
+// ---- the machine's shape: one zigzag track, measured along its length ----
+let track = [], total = 0, R = 11, geo = "";
+function shape() {
+  const key = `${W}x${H}`; if (key === geo) return; geo = key; balls.clear();
+  const wide = W > 720, L = wide ? Math.max(70, W / 2 - 440) : 46, Rt = wide ? Math.min(W - 110, W / 2 + 400) : W - 62;
+  const top = 74, bottom = H - 128, rows = 4, step = (bottom - top) / rows, drop = Math.min(20, step * 0.34);
+  track = [];
+  for (let i = 0; i < rows; i++) { const a = i % 2 ? Rt : L, b = i % 2 ? L : Rt, y = top + i * step; track.push([a, y], [b, y + drop]); }
+  track.push([rows % 2 ? Rt : L, top + rows * step - drop * 0.4]);
+  const end = track[track.length - 1]; track.push([wide ? W / 2 - 110 : W * 0.37, end[1] + 12]);
+  total = 0; for (let i = 1; i < track.length; i++) total += Math.hypot(track[i][0] - track[i - 1][0], track[i][1] - track[i - 1][1]);
+  R = clamp(total / (sim.c.cap + 3) / 2, 8, Math.min(wide ? 23 : 17, step * 0.27));
+}
+function at(d) {
+  if (d <= 0) return { x: track[0][0], y: track[0][1], s: 0 };
+  for (let i = 1; i < track.length; i++) {
+    const [a, b] = [track[i - 1], track[i]], n = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (d <= n || i === track.length - 1) { const t = Math.min(1, d / n); return { x: mix(a[0], b[0], t), y: mix(a[1], b[1], t), s: (b[1] - a[1]) / n, dir: Math.sign(b[0] - a[0]) }; }
+    d -= n;
+  }
+}
+const wheelAt = () => { const e = track[track.length - 1], r = clamp(H * 0.09, 40, 62); return { x: e[0] + R + r + 2, y: e[1] + r * 0.45, r }; };
+
+// Marbles roll along the track and stop behind the one in front. Real one-dimensional motion.
+function roll(dt) {
+  shape();
+  let front = total;
+  for (const k of sim.line) {
+    let b = balls.get(k.n);
+    if (!b) { b = { k, d: -R * 2, v: 60, turn: 0, hit: false }; balls.set(k.n, b); }
+    b.keep = true;
+    if (calm()) b.d = front;
+    else {
+      const was = b.d; b.v = Math.min(total / 1.5, b.v + total * 1.6 * dt); b.d += b.v * dt;
+      if (b.d >= front) { if (b.v > 190 && !b.hit) ping(900 + (k.n % 5) * 130, .03, "triangle", .025); b.hit = b.v < 190 ? b.hit : true; b.d = Math.max(was, front); b.v *= -0.18; if (b.v > -14) b.v = 0; }
+      b.turn += (b.d - was) / R;
+    }
+    front = b.d - R * 2;
+  }
+  for (const [n, b] of balls) { if (!b.keep) balls.delete(n); b.keep = false; }
+  for (const a of air) a.t += dt / a.len;
+  for (let i = air.length - 1; i >= 0; i--) if (air[i].t >= 1) { const a = air.splice(i, 1)[0]; if (a.to === "good") { bell = 1; ping(1046 + (good.length % 4) * 131, .5, "sine", .09); good.push(a.c); if (good.length > 14) good.shift(); } else if (a.to === "bad") { bad.push(1); ping(85, .08, "triangle", .05); } }
+  const fast = sim.fault ? 0.25 : 1; angle += dt * 3.14 * fast * (sim.job ? 1 : 0.35);
+  bell = Math.max(0, bell - dt * 2.2); kick = Math.max(0, kick - dt * 5);
+  lid = mix(lid, sim.fix === "shed" && sim.line.length >= sim.c.lane ? 1 : 0, 1 - Math.exp(-14 * dt));
+}
+function events(ev) {
+  for (const e of ev) {
+    const w = wheelAt();
+    if (e.type === "served") air.push({ t: 0, len: .55, to: "good", x: w.x + w.r * 0.8, y: w.y, c: tint(e.k) });
+    if (e.type === "waste") air.push({ t: 0, len: .5, to: "bad", x: w.x, y: w.y + w.r, c: null });
+    if (e.type === "refused") air.push({ t: 0, len: .7, to: "off", x: track[0][0], y: track[0][1] - 16, c: BLUE });
+  }
+}
+const tint = (k) => (k.go > 1 ? ORANGE : BLUE);
+
+// ---- drawing ----
+function marble(x, y, r, c, turn, life) {
+  const p = pal();
+  dot(x, y, r, p.dead);
+  if (life > 0) { // colour drains out from the top as its time runs out
+    g.save(); g.beginPath(); g.rect(x - r - 1, y + r - 2 * r * life, 2 * r + 2, 2 * r * life + 1); g.clip(); dot(x, y, r, c); g.restore();
+  }
+  g.beginPath(); g.arc(x, y, r - 0.8, 0, 7); g.strokeStyle = p.hole; g.lineWidth = 1.6; g.stroke();
+  dot(x + Math.cos(turn) * r * 0.45, y + Math.sin(turn) * r * 0.45, r * 0.2, life > 0 ? "#fff" : p.back);
+  g.beginPath(); g.arc(x, y, r * 0.66, 3.6, 4.6); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 2; g.stroke();
+}
+const life = (k) => (k.dead ? 0 : clamp(1 - (sim.t - k.t) / sim.c.patience, 0.02, 1));
+function label(t, x, y, o = {}) {
+  const p = pal(), s = o.size || (W > 720 ? 17 : 13), ls = wrap(t, o.max || 150, s, 700);
+  ls.forEach((l, i) => put(l, x, y + i * s * 1.22, s, o.c || p.ink, { weight: 700, align: o.align || "center" }));
+}
+function springs(p) {
+  // The spring arm that throws copies in at the top.
+  const [x, y] = track[0], up = kick * 22, sx = x - 10, locked = sim.fix === "budget";
+  const bx = sx - 22;
+  line(bx - 8, y + 30, bx + 24, y + 30, p.ink, 4);
+  g.beginPath(); g.moveTo(bx + 8, y + 30); const top = y + 6 - up;
+  for (let i = 1; i <= 6; i++) g.lineTo(bx + 8 + (i % 2 ? 9 : -9), mix(y + 30, top, i / 6)); g.strokeStyle = locked ? p.dead : ORANGE; g.lineWidth = 3.5; g.lineJoin = "round"; g.stroke();
+  box(bx - 5, top - 5, 26, 6, 3, p.ink);
+  if (locked) { box(bx - 2, y + 11, 20, 15, 3, RED); g.beginPath(); g.arc(bx + 8, y + 11, 6, Math.PI, Math.PI * 2); g.strokeStyle = RED; g.lineWidth = 3; g.stroke(); }
+  if (sim.fix === "backoff") { dot(bx + 8, y - 22, 9, p.plate); g.beginPath(); g.arc(bx + 8, y - 22, 9, 0, 7); g.strokeStyle = p.ink; g.lineWidth = 2; g.stroke(); line(bx + 8, y - 22, bx + 8 + Math.cos(now * 2) * 6, y - 22 + Math.sin(now * 2) * 6, p.ink, 2); }
+}
+function draw(dt) {
+  if (calm()) roll(0.001);
+  const p = pal(), w = wheelAt(), wide = W > 720, e = track[track.length - 1];
+  g.fillStyle = p.back; g.fillRect(0, 0, W, H);
+  for (let y = 18; y < H; y += 30) for (let x = 15 + ((y / 30) % 2 | 0) * 0; x < W; x += 30) dot(x, y, 2, p.peg);
+  // track
+  g.lineCap = "round"; g.lineJoin = "round";
+  for (let i = 1; i < track.length; i++) {
+    const [a, b] = [track[i - 1], track[i]], o = R + 4, over = i === track.length - 2 || (i % 2 === 0);
+    if (over) { line(a[0] + (a[0] > W / 2 ? 1 : -1) * (R + 5), a[1] - 4, b[0] + (b[0] > W / 2 ? 1 : -1) * (R + 5), b[1] + R, p.track, 5); continue; }
+    line(a[0] - (i === 1 ? 0 : 0), a[1] + o, b[0], b[1] + o, p.track, 7);
+    for (const q of [0.12, 0.88]) { const x = mix(a[0], b[0], q), y = mix(a[1], b[1], q) + o; dot(x, y, 5, YEL); dot(x, y, 2, p.ink); }
+  }
+  // gate and spring at the top
+  springs(p);
+  const [tx, ty] = track[0];
+  if (sim.fix === "shed") { g.save(); g.translate(tx + R * 1.2, ty - R - 20); g.rotate(mix(-1.3, 0, lid)); box(-R * 2.6, -4, R * 2.9, 8, 4, RED); g.restore(); dot(tx + R * 1.2, ty - R - 20, 5, p.ink); }
+  for (const b of balls.values()) { if (b.d < -R * 1.9 && !calm()) continue; const q = at(b.d); marble(q.x, q.y, R, tint(b.k), b.turn * (q.dir || 1), life(b.k)); }
+  // wheel
+  const shake = grab && !calm() ? Math.sin(now * 60) * 1.5 : 0;
+  g.save(); g.translate(w.x + shake, w.y); g.rotate(angle);
+  for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(w.r * 0.3, -6); g.lineTo(w.r, -11); g.lineTo(w.r, 11); g.lineTo(w.r * 0.3, 6); g.closePath(); g.fillStyle = grab ? RED : YEL; g.fill(); g.strokeStyle = p.hole; g.lineWidth = 2.5; g.stroke(); g.restore(); }
+  dot(0, 0, w.r * 0.42, grab ? RED : YEL); g.beginPath(); g.arc(0, 0, w.r * 0.42, 0, 7); g.stroke(); dot(0, 0, 6, p.hole);
+  if (sim.job) { g.rotate(-angle + mix(Math.PI, sim.job.k.dead ? Math.PI / 2 : 0, sim.job.done)); marble(w.r * 0.78, 0, R, tint(sim.job.k), 0, life(sim.job.k)); }
+  g.restore();
+  if (grab) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(w.x, w.y, w.r + 8 + i * 7 + (calm() ? 0 : Math.sin(now * 10 + i) * 2), 0, 7); g.globalAlpha = 0.5 - i * 0.14; g.strokeStyle = RED; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; }
+  // the bell and the two trays
+  const bx = Math.min(W - 42, w.x + w.r + (wide ? 110 : 72)), by = w.y - 26, sw = bell && !calm() ? Math.sin(bell * 26) * bell * 0.35 : 0;
+  g.save(); g.translate(bx, by - 26); g.rotate(sw); line(0, -8, 0, 0, p.ink, 3);
+  g.beginPath(); g.moveTo(-20, 30); g.quadraticCurveTo(-15, 26, -14, 12); g.quadraticCurveTo(-12, -2, 0, -2); g.quadraticCurveTo(12, -2, 14, 12); g.quadraticCurveTo(15, 26, 20, 30); g.closePath(); g.fillStyle = bell ? YEL : p.plate; g.fill(); g.strokeStyle = p.ink; g.lineWidth = 3; g.stroke(); dot(0, 34, 5, p.ink); g.restore();
+  if (bell && !calm()) for (const s of [-1, 1]) { g.beginPath(); g.arc(bx, by - 10, 30 + (1 - bell) * 16, s > 0 ? -0.5 : Math.PI - 0.5, s > 0 ? 0.5 : Math.PI + 0.5); g.globalAlpha = bell; g.strokeStyle = YEL; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; }
+  const ok = Math.round(sim.share() * 100);
+  label(ok > 1 ? `in time: ${ok}%` : "in time: none", clamp(bx, 56, W - 56), by + 32, { c: ok > 50 ? p.ink : darkQ.matches ? "#ff9a9d" : "#b4232a" });
+  const gx = wide ? w.x - 10 : w.x, gy = H - 10, gw = wide ? 320 : 164, top = w.y + w.r + 12;
+  const fill = Math.min(2, Math.floor((bad.length + gw / 18 - 1) / (gw / 18)));
+  for (let i = 0; i < Math.min(bad.length, Math.floor(gw / 18) * 2); i++) { const per = Math.floor(gw / 18), row = Math.floor(i / per); if (gy - 12 - row * 15 < top + 4) break; marble(gx - gw / 2 + 11 + (i % per) * 18 + row * 4, gy - 12 - row * 15, 8, BLUE, i, 0); }
+  line(gx - gw / 2 - 5, top + 6, gx - gw / 2 - 5, gy, p.ink, 4); line(gx + gw / 2 + 5, top + 6, gx + gw / 2 + 5, gy, p.ink, 4); line(gx - gw / 2 - 5, gy, gx + gw / 2 + 5, gy, p.ink, 4);
+  label(`too late: ${sim.totals.waste}`, gx + gw / 2 + 12, gy - 12, { align: "left" });
+  for (const a of air) {
+    const t = clamp(a.t, 0, 1); let x, y;
+    if (a.to === "good") { x = mix(a.x, bx, t); y = mix(a.y, by, t) - Math.sin(t * Math.PI) * 34; } else if (a.to === "bad") { x = mix(a.x, gx, t); y = mix(a.y, gy - 14, t * t); } else { x = a.x - t * 60; y = a.y - Math.sin(t * Math.PI) * 46 + t * 120; }
+    marble(x, y, R * (a.to === "good" ? 1 - t * 0.4 : 1), a.c || BLUE, t * 6, a.c ? 1 : 0);
+  }
+  // words written on the machine, only when they matter
+  const say = (x, y, t, below) => bubble(x, y, t, { below, size: wide ? 18 : 15, bg: YEL, fg: "#14233b", max: wide ? 260 : 210 });
+  if (beat === "open" && now > 1.5) say(w.x, w.y - w.r - 4, "Hold me still");
+  if (beat === "full") say(w.x, w.y - w.r - 4, "Let go!");
+  if (beat === "held" && sim.line.some((k) => k.go > 1)) say(tx - 20, ty + 34, "Too slow? Throw in a copy.", true);
+  if (beat === "loose") say(w.x, w.y - w.r - 4, "Full speed again");
+  if (beat === "loop") {
+    const s = Math.floor(since / 4.2) % 3, mid = at(total * 0.55);
+    if (s === 0) say(mid.x, mid.y - R - 4, "1. The track is long"); else if (s === 1) say(w.x, w.y - w.r - 4, "2. So it is grey by here"); else say(tx - 20, ty + 34, "3. So another copy goes in", true);
+    arrow(p, w);
+  }
+  over($("wheel"), w.x - w.r - 6, w.y - w.r - 6, w.r * 2 + 12, w.r * 2 + 12);
+  narrate();
+}
+function arrow(p, w) { // the loop, drawn over the machine
+  const [x, y] = track[0], r = W > 720 ? Math.min(W - 60, track[1][0] + 76) : W - 15, c = darkQ.matches ? "#ff9a9d" : "#b4232a";
+  g.setLineDash([10, 8]); g.beginPath(); g.moveTo(w.x + w.r * 0.8, w.y + w.r * 0.75); g.lineTo(r - 30, w.y + w.r * 0.75); g.quadraticCurveTo(r, w.y + w.r * 0.75, r, w.y);  g.lineTo(r, 50); g.quadraticCurveTo(r, 20, r - 40, 20); g.lineTo(x + 22, 20); g.strokeStyle = c; g.lineWidth = 4; g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(x + 8, 20); g.lineTo(x + 24, 11); g.lineTo(x + 24, 29); g.closePath(); g.fillStyle = c; g.fill();
+}
+function step(dt) { since += dt; sim.step(dt); const ev = sim.drain(); shape(); events(ev); roll(dt); director(ev); }
+shell();
+const wheel = $("wheel");
+wheel.addEventListener("pointerdown", (e) => { e.preventDefault(); wheel.setPointerCapture(e.pointerId); hold(true); });
+for (const t of ["pointerup", "pointercancel"]) wheel.addEventListener(t, () => hold(false));
+wheel.addEventListener("contextmenu", (e) => e.preventDefault());
+// From the keyboard a press grabs the wheel and a second press lets go, so nothing has to be held down.
+wheel.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); hold(!grab); } });
+$("go").addEventListener("click", () => (beat === "proof" ? location.reload() : hold(!grab)));
+for (const b of $("fixes").children) b.addEventListener("click", () => {
+  sim.fix = b.dataset.fix; for (const o of $("fixes").children) o.setAttribute("aria-pressed", o === b);
+  go("trying"); ping(300, .12, "square", .04);
+});
+run(step, draw, () => (beat === "trying" && sim.fix !== "backoff" && since > 6 ? 1.6 : 1));
+</script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="light dark">
+<title>Faultline sketch C: Aftershock</title>
+<style>
+:root{color-scheme:light dark;--bg:#e6f4df;--ink:#2a1a5e;--soft:#54498a;--focus:#d6006c;--hot:#c92a1a;--btn:#fff;--font:"Avenir Next Condensed","DIN Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#101a17;--ink:#e0d6ff;--soft:#aea3dc;--focus:#ffd23f;--hot:#ff8a75;--btn:#1d2b27}}
+*{box-sizing:border-box;margin:0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{min-height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:500 16px/1.4 var(--font)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 14px}
+header h1{font-size:20px;line-height:1.1;flex:1}
+header h1 small{display:block;font-size:12px;font-weight:500;color:var(--soft);letter-spacing:0;text-transform:none;margin-top:2px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+header button{min-height:44px;padding:0 10px;border:0;background:none;font-size:14px;font-weight:600;border-radius:8px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.stage{position:relative;flex:1;min-height:360px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hot{position:absolute;background:none;border:0;border-radius:18px;padding:0}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.panel{padding:12px 14px calc(14px + env(safe-area-inset-bottom));max-width:980px;width:100%;margin:0 auto}
+#say{min-height:4.2em;font-size:17px;max-width:62ch}
+#say b{font-weight:800}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1 1 0;min-width:104px;min-height:58px;padding:6px 10px;font-weight:700;font-size:15px;line-height:1.2}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:800px){.panel{display:flex;gap:24px;align-items:center}#say{flex:1;min-height:5.6em;font-size:18px}.row{margin:0;flex:1}header{padding:8px 24px}}
+body{font-size:18px}
+header h1{font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+header h1 small{font-size:14px}
+header button{font-size:16px}
+#say{font-size:19px;line-height:1.35}
+#say b{color:var(--hot)}
+.row button{border:0;border-bottom:4px solid var(--ink);background:var(--btn);font-size:17px}
+.row button:active{transform:translateY(3px);border-bottom-width:1px}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tools{flex:1}
+#pinrow{display:flex;align-items:center;gap:10px;font-weight:700;margin-top:6px}
+#pinrow input{flex:1;min-width:0;height:44px;accent-color:var(--hot)}
+#slab{cursor:ns-resize;touch-action:none}
+@media(min-width:800px){.row{flex:none}#say{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Faultline <small>Sketch C. A toy model, not the real engine.</small></h1>
+<button id="sound" aria-pressed="false">Sound off</button>
+<button id="pause">Pause</button>
+<button id="again">Restart</button>
+</header>
+<div class="stage">
+<canvas id="scene" role="img" aria-label="A strip of chart paper above a cross-section of ground. One pen draws how many people get an answer, the other how many messages arrive."></canvas>
+<button class="hot" id="slab" aria-label="Pull the ground down under Payments"></button>
+</div>
+<div class="panel">
+<p id="say" aria-live="polite"></p>
+<div id="tools">
+<div class="row" id="guess" hidden>
+<button data-guess="fast">Straight back up</button>
+<button data-guess="slow">Slowly back up</button>
+<button data-guess="flat">Stays at the bottom</button>
+</div>
+<div class="row" id="fixes" hidden>
+<button data-fix="backoff" aria-pressed="false">Wait longer between tries</button>
+<button data-fix="budget" aria-pressed="false">Cap the repeat tries</button>
+<button data-fix="shed" aria-pressed="false">Refuse when it's full</button>
+</div>
+<div id="pinrow" hidden><label for="pin">Pin it at</label><input id="pin" type="range" min="0" max="100" step="1" value="60"><span id="when"></span></div>
+<div class="row" id="one"><button id="go">Pull the ground down</button></div>
+</div>
+</div>
+<script>
+// The toy model. Same proportions as Faultline's engine (room for 2.5x the normal traffic,
+// up to 4 tries each), but it is a sketch, not that engine.
+function makeSim(o) {
+  const c = Object.assign({ rate: 0.6, work: 1 / 1.5, slow: 7, patience: 3.5, cap: 18, tries: 4, lane: 4, roll: 0, seed: 7 }, o);
+  let seed = c.seed;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+  const s = {
+    c, t: 0, people: [], line: [], job: null, fault: false, fix: null, ev: [],
+    next: 0.4, pid: 0, num: 0, tokens: 1, asks: [], ends: [], totals: { ok: 0, lost: 0, waste: 0, refused: 0 },
+  };
+  const say = (type, d) => s.ev.push(Object.assign({ type, t: s.t }, d));
+  const gone = (p, how) => {
+    p.state = how; p.ended = s.t;
+    s.ends.push({ t: s.t, ok: how === "ok" });
+    s.totals[how === "ok" ? "ok" : how === "refused" ? "refused" : "lost"] += 1;
+    say(how, { p });
+  };
+  const ask = (p) => {
+    if (s.fix === "shed" && s.line.length >= c.lane) { gone(p, "refused"); return; }
+    p.tries += 1; p.asked = s.t; p.state = "wait";
+    const k = { n: ++s.num, p, t: s.t, go: p.tries, dead: false };
+    p.slip = k; s.asks.push(s.t);
+    if (s.line.length < c.cap) { s.line.push(k); p.slips.push(k); } else { k.dropped = true; }
+    say("ask", { p, k, again: p.tries > 1 });
+  };
+  const late = (p) => {
+    p.slip.dead = true;
+    say("late", { p, k: p.slip });
+    const most = s.fix === "budget" ? 3 : c.tries;
+    if (p.tries >= most) { gone(p, "lost"); return; }
+    if (s.fix === "budget") {
+      if (s.tokens < 1) { gone(p, "lost"); return; }
+      s.tokens -= 1;
+    }
+    if (s.fix === "backoff") {
+      p.state = "pause"; p.from = s.t;
+      p.until = s.t + rnd() * 1.2 * 2 ** (p.tries - 1);
+    } else ask(p);
+  };
+  s.step = (dt) => {
+    s.t += dt;
+    if (s.t >= s.next) {
+      s.next += (0.85 + rnd() * 0.3) / c.rate;
+      const p = { id: ++s.pid, tries: 0, born: s.t, slips: [], state: "wait" };
+      s.people.push(p);
+      s.tokens = Math.min(1, s.tokens + 0.1);
+      say("arrive", { p });
+      ask(p);
+    }
+    for (const p of s.people) {
+      if (p.state === "wait" && s.t - p.asked >= c.patience) late(p);
+      else if (p.state === "pause" && s.t >= p.until) ask(p);
+    }
+    s.people = s.people.filter((p) => p.state === "wait" || p.state === "pause");
+    if (!s.job && s.line.length && s.t - s.line[0].t >= c.roll) { s.job = { k: s.line.shift(), done: 0 }; say("start", { k: s.job.k }); }
+    if (s.job) {
+      s.job.done += dt / (s.fault ? c.slow : c.work);
+      if (s.job.done >= 1) {
+        const k = s.job.k; s.job = null; k.finished = true;
+        if (!k.dead && k.p.state === "wait") { say("served", { k, p: k.p }); gone(k.p, "ok"); }
+        else { s.totals.waste += 1; say("waste", { k }); }
+      }
+    }
+    while (s.asks.length && s.asks[0] < s.t - 6) s.asks.shift();
+    while (s.ends.length && s.ends[0].t < s.t - 7) s.ends.shift();
+  };
+  s.askRate = () => s.asks.length / Math.min(6, Math.max(1, s.t));
+  // Anyone already kept past their patience counts as not served, even before they leave.
+  s.share = () => {
+    const ok = s.ends.filter((e) => e.ok).length, no = s.ends.length - ok + s.people.filter((p) => s.t - p.born > c.patience).length;
+    return ok + no ? ok / (ok + no) : 1;
+  };
+  s.drain = () => { const e = s.ev; s.ev = []; return e; };
+  return s;
+}
+const FONT = '"Avenir Next Condensed", "DIN Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif';
+const $ = (id) => document.getElementById(id);
+const calmQ = matchMedia("(prefers-reduced-motion: reduce)");
+const darkQ = matchMedia("(prefers-color-scheme: dark)");
+const calm = () => calmQ.matches;
+const cv = $("scene"), g = cv.getContext("2d");
+let W = 390, H = 500, paused = false, now = 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3;
+function fit() {
+  const b = cv.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1);
+  W = b.width; H = b.height;
+  const w = Math.round(W * d), h = Math.round(H * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  g.setTransform(d, 0, 0, d, 0, 0);
+}
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+}
+const box = (x, y, w, h, r, c) => { rr(x, y, w, h, r); g.fillStyle = c; g.fill(); };
+const dot = (x, y, r, c) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fillStyle = c; g.fill(); };
+const line = (x1, y1, x2, y2, c, w) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
+function put(str, x, y, size, c, o = {}) {
+  g.font = `${o.weight || 600} ${size}px ${o.font || FONT}`; g.textAlign = o.align || "center"; g.textBaseline = "middle";
+  g.fillStyle = c; g.fillText(str, x, y);
+}
+function wrap(str, max, size, weight = 600) {
+  g.font = `${weight} ${size}px ${FONT}`;
+  const out = []; let cur = "";
+  for (const w of str.split(" ")) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (g.measureText(next).width > max && cur) { out.push(cur); cur = w; } else cur = next;
+  }
+  out.push(cur); return out;
+}
+// A speech bubble whose tail points at (x, y). It stays inside the scene.
+function bubble(x, y, str, o = {}) {
+  const size = o.size || 15, lh = size * 1.3, lines = wrap(str, Math.min(o.max || 230, W - 40), size);
+  g.font = `600 ${size}px ${FONT}`;
+  const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 26, h = lines.length * lh + 18;
+  const up = y - h - 16 > 4 && !o.below;
+  const bx = clamp(x - w / 2, 8, W - w - 8), by = up ? y - h - 14 : y + 14;
+  const tx = clamp(x, bx + 18, bx + w - 18);
+  rr(bx, by, w, h, 13); g.fillStyle = o.bg || "#fff"; g.fill();
+  g.beginPath(); g.moveTo(tx - 9, up ? by + h - 1 : by + 1); g.lineTo(x, y); g.lineTo(tx + 9, up ? by + h - 1 : by + 1); g.closePath(); g.fill();
+  lines.forEach((l, i) => put(l, bx + w / 2, by + 9 + lh * (i + 0.5), size, o.fg || "#1d1726"));
+}
+// Places a real button over something drawn in the scene, so that it can be focused and pressed.
+function over(el, x, y, w, h) {
+  Object.assign(el.style, { left: `${Math.round(x)}px`, top: `${Math.round(y)}px`, width: `${Math.round(w)}px`, height: `${Math.round(h)}px` });
+}
+// The caption is read aloud, so it changes once per moment of the story and not with every number.
+let lastSaid = "";
+function caption(moment, words) { if (moment !== lastSaid) { lastSaid = moment; $("say").innerHTML = words(); } }
+// Hides or shows controls. If the focused one goes away, focus moves to the next thing to press.
+function reveal(pairs) {
+  let lost = false;
+  for (const [id, on] of pairs) { const el = $(id); if (el.hidden === on) { if (!on && el.contains(document.activeElement)) lost = true; el.hidden = !on; } }
+  if (!lost) return;
+  const next = ["fixes", "guess", "one"].map((id) => document.getElementById(id)).find((el) => el && !el.hidden);
+  if (next) next.querySelector("button").focus(); else { $("say").tabIndex = -1; $("say").focus(); }
+}
+// Sound is off until asked for.
+let audio = null, loud = false;
+function ping(f, len = 0.12, type = "sine", vol = 0.08) {
+  if (!loud || !audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(v); v.connect(audio.destination); o.start(t); o.stop(t + len);
+}
+function shell() {
+  $("pause").addEventListener("click", () => {
+    paused = !paused; $("pause").textContent = paused ? "Play" : "Pause";
+  });
+  $("sound").addEventListener("click", () => {
+    loud = !loud; if (loud && !audio) audio = new AudioContext();
+    $("sound").setAttribute("aria-pressed", loud); $("sound").textContent = loud ? "Sound on" : "Sound off";
+  });
+  $("again").addEventListener("click", () => location.reload());
+}
+function run(step, draw, speed = () => 1) {
+  let last = performance.now(), owed = 0, painted = -1e9;
+  const frame = (ms) => {
+    const dt = Math.min(0.06, (ms - last) / 1000); last = ms;
+    if (!paused) {
+      now += dt; owed += dt * speed();
+      let most = 12;
+      while (owed >= 1 / 30 && most--) { step(1 / 30); owed -= 1 / 30; }
+      if (most < 0) owed = 0;
+    }
+    // With reduced motion the picture changes in steps, twice a second, and nothing glides.
+    if (!calm() || ms - painted > 500) { fit(); draw(calm() ? 1 : dt); painted = ms; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+const SET = { seed: 5, rate: 6, work: 1 / 15, slow: 0.7, cap: 180, lane: 40 };
+const QUAKE = 11, LOOK = 16, TAIL = 50; // seconds: the quake, what you predict, what a pinned fix gets to show
+const pal = () => darkQ.matches
+  ? { paper: "#15211d", grid: "#24362f", ink: "#c9b6ff", hot: "#ff8a75", ghost: "#7d73a8", text: "#e0d6ff", turf: "#d99b1c", rock: ["#3d2a78", "#2f2061", "#22174a"], crack: "#101a17", wall: "#e0d6ff", dim: "#1d2b27" }
+  : { paper: "#f4fbf0", grid: "#cfe6c8", ink: "#4b2bd6", hot: "#c9301d", ghost: "#9a90c9", text: "#2a1a5e", turf: "#f0b429", rock: ["#6d4bc0", "#4f33a0", "#37237a"], crack: "#e6f4df", wall: "#ffffff", dim: "#e6f4df" };
+
+let sim = makeSim(SET), n = 0, hist = [], quakeAt = null, quakeN = 0;
+let beat = "open", since = 0, guess = null, drawing = null, view = 0;
+let pick = null, pinN = 0, alt = null, shown = 0, baseLost = 0, tried = {}, pull = 0, slab = 0, msgs = [];
+const STEP = 1 / 30, EVERY = 6;
+const go = (b) => { beat = b; since = 0; };
+const mark = (s) => ({ share: s.share(), ask: s.askRate(), line: s.line.length });
+
+// Runs the whole story again from the first second, with a fix pinned at one moment.
+// The same seed gives the same run, so any difference is the fix.
+function rerun(fix, at, until) {
+  const s = makeSim(SET), out = [];
+  for (let i = 0; i < until; i++) {
+    s.fault = i >= quakeN && i < quakeN + QUAKE * 30;
+    if (fix && i >= at) s.fix = fix;
+    s.step(STEP); s.ev = [];
+    if (i % EVERY === 0) out.push(mark(s));
+  }
+  return { out, lost: s.totals.lost + s.totals.refused, end: s.share(), ask: s.askRate() };
+}
+function shake() {
+  if (beat === "done") return location.reload();
+  if (beat !== "open") return;
+  quakeN = n; quakeAt = n * STEP; go("quake"); ping(48, 1.6, "sawtooth", .14);
+}
+function director() {
+  if (beat === "quake" && n >= quakeN + QUAKE * 30) { go("guess"); ping(440, .2); }
+  if (beat === "reveal" && n >= quakeN + (QUAKE + LOOK) * 30) go("judge");
+  if (beat === "judge" && since > 9) go("why");
+  if (beat === "why" && since > 15) { go("pin"); const b = rerun(null, 0, quakeN + (QUAKE + TAIL) * 30); hist = b.out; baseLost = b.lost; pinN = Math.round(quakeN + (QUAKE + 12) * 30); $("pin").value = Math.round(100 * pinN / total()); }
+}
+const total = () => quakeN + (QUAKE + TAIL) * 30;
+const frozen = () => ["guess", "judge", "why", "pin"].includes(beat);
+
+function setGuess(kind) {
+  const from = hist[hist.length - 1].share;
+  guess = Array.from({ length: 41 }, (_, i) => { const t = i / 40; return { t, v: kind === "fast" ? mix(from, 1, ease(t * 5)) : kind === "slow" ? mix(from, 1, clamp(t * 1.15, 0, 1)) : from * (1 - ease(t * 4)) }; });
+  go("reveal");
+}
+const guessed = () => (guess ? guess[guess.length - 1].v : 0);
+function choose(fix, at = pinN) {
+  pick = fix; pinN = at; alt = rerun(fix, at, total()); tried[fix] = alt.end > 0.9;
+  shown = calm() ? 1e9 : Math.max(0, Math.floor(at / EVERY));
+}
+function narrate() {
+  const pc = (v) => `${Math.round(v * 100)}%`, secs = (k) => { const s = Math.round((k - quakeN) / 30); return s < 0 ? `${-s} s before the quake` : s === 0 ? "as the quake hit" : s < QUAKE ? `${s} s into the quake` : `${s - QUAKE} s after it stopped`; };
+  caption(`${beat} ${pick} ${pinN}`, () => {
+  let t;
+  if (beat === "open") t = "The top pen shows how many people get an answer. All of them, right now. <b>Pull the ground down under Payments</b> and make it slow.";
+  if (beat === "quake") t = "Payments is shaking, so answers come late. Anyone left waiting <b>sends the same message again</b>. Watch the lower pen climb.";
+  if (beat === "guess") t = "<b>The ground just stopped.</b> Payments is as fast as it ever was. Draw where the top line goes next, with a finger or mouse, or pick one.";
+  if (beat === "reveal") t = "Your guess is the dashed line. The pen draws what happens.";
+  if (beat === "judge") { const g = guessed(); t = g > 0.25 ? `You had ${pc(g)} of people answered by now. It is <b>${pc(sim.share())}</b>. ` : "<b>You called it.</b> Nothing is wrong with Payments any more, and nobody gets an answer. Do you know why?"; if (g > 0.25) t = `You had ${pc(g)} of people answered by now. It is <b>${pc(sim.share())}</b>. Nothing is wrong with Payments any more, and nobody gets through.`; }
+  if (beat === "why") t = `Look at the lower pen. Payments can answer <b>15 messages a second</b>. ${Math.round(sim.askRate())} keep coming, because every unanswered message is sent up to four times. It answers old ones after people stopped listening, so they send again.`;
+  if (beat === "pin") {
+    if (!pick) t = "So go back in time. Pick a change, then <b>slide the pin</b> along the paper. Everything after the pin is replayed with your change in place.";
+    else if (alt.end < 0.5) t = `Pinned ${secs(pinN)}. <b>Still down.</b> People wait longer, then send just as often: ${Math.round(alt.ask)} a second against the 15 it can answer.`;
+    else { const saved = baseLost - alt.lost; t = `Pinned ${secs(pinN)}. <b>It comes back.</b> ${pick === "shed" ? "Full means no, straight away, so what does get in is answered while someone still cares." : `Arrivals fall to ${Math.round(alt.ask)} a second, under the 15 it can answer.`} ${saved > 0 ? `${saved} fewer people let down.` : ""} ${pinN < quakeN + QUAKE * 30 ? "Engineers call this storm of repeats a <b>retry storm</b>, and being stuck after the cause has gone <b>metastable failure</b>." : "Now slide the pin to before the quake."}`; }
+  }
+  return t;
+  });
+  reveal([["one", beat === "open"], ["slab", beat === "open"], ["guess", beat === "guess"], ["fixes", beat === "pin"], ["pinrow", beat === "pin" && !!pick]]);
+  $("when").textContent = secs(pinN);
+  cv.style.touchAction = beat === "guess" ? "none" : "auto";
+}
+
+// ---- paper geometry ----
+const wide = () => W > 760;
+const paperH = () => Math.round(H * (wide() ? 0.66 : 0.64));
+const upper = () => ({ a: 30, b: paperH() * 0.52 });
+const lower = () => ({ a: paperH() * 0.63, b: paperH() - 16 });
+// "view" slides from the live strip, where the pen stands still, to the whole run on one sheet.
+function xOf(k) {
+  const pen = W * 0.56, per = (W - pen - 16) / (LOOK * 30), live = pen + (k - penN()) * per, all = 14 + (k / total()) * (W - 28);
+  return mix(live, all, ease(view));
+}
+const penN = () => (["guess"].includes(beat) || beat === "reveal" || beat === "judge" || beat === "why" || beat === "pin" ? quakeN + QUAKE * 30 : n);
+const yUp = (v) => mix(upper().b, upper().a, v);
+const yLow = (v) => mix(lower().b, lower().a, clamp(v / 30, 0, 1));
+
+function trace(rows, from, to, y, c, w, dash = []) {
+  g.beginPath(); let on = false;
+  for (let i = Math.max(12, from); i < Math.min(rows.length, to); i++) { const x = xOf(i * EVERY); if (x < -20 || x > W + 20) { on = false; continue; } if (on) g.lineTo(x, y(rows[i])); else { g.moveTo(x, y(rows[i])); on = true; } }
+  g.strokeStyle = c; g.lineWidth = w; g.lineJoin = "round"; g.lineCap = "round"; g.setLineDash(dash); g.stroke(); g.setLineDash([]);
+}
+function paper(p) {
+  const ph = paperH(), fs = wide() ? 17 : 14;
+  box(0, 0, W, ph, 0, p.paper);
+  const off = xOf(0) % 24;
+  for (let x = off - 24; x < W; x += 24) line(x, 0, x, ph, p.grid, 1);
+  for (let y = 12; y < ph; y += 24) line(0, y, W, y, p.grid, 1);
+  const q0 = xOf(quakeAt === null ? 1e7 : quakeN), q1 = xOf(Math.min(beat === "quake" ? n : 1e9, quakeN + QUAKE * 30));
+  if (quakeAt !== null && q1 > 0) { g.globalAlpha = 0.17; box(q0, 0, q1 - q0, ph, 0, p.hot); g.globalAlpha = 1; if (q1 - q0 > 60) put("shaking", (Math.max(0, q0) + q1) / 2, ph - 12, fs, p.hot, { weight: 700 }); }
+  const capY = yLow(15);
+  // what Payments cannot keep up with
+  const rows = alt && beat === "pin" ? alt.out.slice(0, shown) : hist;
+  if (["why", "pin"].includes(beat) || (beat === "quake" && since > 5)) {
+    g.beginPath(); let on = false, last = 0;
+    rows.forEach((r, i) => { const x = xOf(i * EVERY); if (x < -20) return; if (!on) { g.moveTo(x, capY); on = true; } g.lineTo(x, Math.min(capY, yLow(r.ask))); last = x; });
+    if (on) { g.lineTo(last, capY); g.closePath(); g.globalAlpha = 0.3; g.fillStyle = p.hot; g.fill(); g.globalAlpha = 1; }
+  }
+  line(0, capY, W, capY, p.text, 1.5);
+  const tag = (s, x, y, c, al = "left") => { g.font = `700 ${fs}px ${FONT}`; const w = g.measureText(s).width; box(al === "left" ? x - 3 : x - w - 3, y - fs * 0.6, w + 6, fs * 1.2, 2, p.paper); put(s, x, y, fs, c, { weight: 700, align: al }); };
+  tag("people who get an answer", 8, 13, p.ink); tag("everyone", W - 8, upper().a + fs, p.text, "right"); tag("no one", W - 8, upper().b - fs, p.text, "right");
+  tag("messages arriving", 8, lower().a - 10, p.hot); tag("most it can answer", W - 8, capY + (beat === "why" ? 13 : 13), p.text, "right");
+  // ink
+  if (beat === "pin" && pick) {
+    trace(hist, 0, 1e9, (r) => yUp(r.share), p.ghost, 2, [3, 6]); trace(hist, 0, 1e9, (r) => yLow(r.ask), p.ghost, 2, [3, 6]);
+    trace(alt.out, 0, shown, (r) => yUp(r.share), p.ink, 4); trace(alt.out, 0, shown, (r) => yLow(r.ask), p.hot, 3);
+  } else { trace(hist, 0, 1e9, (r) => yUp(r.share), p.ink, 4); trace(hist, 0, 1e9, (r) => yLow(r.ask), p.hot, 3); }
+  const gl = drawing || guess;
+  if (gl && gl.length > 1 && view < 0.99) { g.globalAlpha = 1 - view; g.beginPath(); gl.forEach((q, i) => { const x = xOf(quakeN + QUAKE * 30 + q.t * LOOK * 30), y = yUp(q.v); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.setLineDash([2, 9]); g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = p.text; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  if (beat === "guess") {
+    const x = xOf(n), pulse = calm() ? 1 : 0.6 + 0.4 * Math.sin(now * 4);
+    g.globalAlpha = 0.5; box(x, upper().a - 4, W - x, upper().b - upper().a + 8, 0, p.dim); g.globalAlpha = 1;
+    if (!drawing) { const y = yUp(hist[hist.length - 1].share); g.globalAlpha = pulse; g.beginPath(); g.arc(x, y, 15, 0, 7); g.strokeStyle = p.hot; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; const mid = (x + W) / 2, mw = W - x - 24; wrap("Draw what happens next", mw, wide() ? 24 : 17, 700).forEach((l, i) => put(l, mid, mix(upper().a, upper().b, 0.42) + i * (wide() ? 29 : 21), wide() ? 24 : 17, p.text, { weight: 700 })); }
+  }
+  // pens
+  const rowsNow = beat === "pin" ? (alt ? alt.out[Math.min(shown, alt.out.length) - 1] : null) : hist[hist.length - 1];
+  if (rowsNow) { const x = beat === "pin" ? xOf(Math.min(shown, hist.length) * EVERY) : xOf(n); for (const [y, c] of [[yUp(rowsNow.share), p.ink], [yLow(rowsNow.ask), p.hot]]) pen(x, y, c, p); }
+  if (beat === "pin" && pick) { // the pin
+    const x = xOf(pinN); line(x, 20, x, ph, p.text, 3); const nm = { backoff: "wait longer", budget: "cap repeats", shed: "refuse when full" }[pick]; g.font = `800 ${fs + 2}px ${FONT}`; const w = g.measureText(nm).width + 22, bx = clamp(x - w / 2, 4, W - w - 4); box(bx, 22, w, fs + 15, 5, p.text); put(nm, bx + w / 2, 22 + (fs + 15) / 2, fs + 2, p.paper, { weight: 800 }); dot(x, ph, 9, p.text);
+  }
+}
+function pen(x, y, c, p) { if (x > W - 50) { dot(x, y, 6, c); return; } g.beginPath(); g.moveTo(x, y); g.lineTo(x + 7, y - 15); g.lineTo(x + 15, y - 9); g.closePath(); g.fillStyle = p.text; g.fill(); line(x + 11, y - 12, x + 44, y - 34, p.text, 5); dot(x, y, 5, c); }
+
+// ---- the ground: how hard it trembles is how many repeat messages are arriving ----
+function ground(p, dt) {
+  const top = paperH(), h = H - top, moving = beat === "quake", live = beat === "pin" ? (alt ? alt.out[Math.min(shown, alt.out.length) - 1] : hist[hist.length - 1]) : hist[hist.length - 1];
+  const over15 = live ? clamp((live.ask - 7) / 17, 0, 1) : 0, amp = (moving ? 5 : 0) + over15 * 6;
+  slab = calm() ? (moving ? 1 : 0) : mix(slab, moving ? 1 : pull, 1 - Math.exp(-(moving ? 14 : 7) * dt));
+  const dy = slab * h * 0.13, cx = W * 0.56, ty = top + h * 0.5, t = calm() ? 0 : now * 13;
+  box(0, top, W, h, 0, p.dim); line(0, top, W, top, p.text, 2);
+  const wave = (x) => Math.sin(x * 0.045 - t) * amp * (calm() ? 1 : 1) * (0.55 + 0.45 * Math.sin(x * 0.013 + t * 0.3));
+  for (let side = 0; side < 2; side++) for (let b = 0; b < 4; b++) {
+    const y = ty + [0, 10, h * 0.2, h * 0.36][b] + (side ? dy : 0), x0 = side ? cx + 3 : 0, x1 = side ? W : cx - 3, lean = h * 0.5;
+    g.beginPath(); g.moveTo(x0 - (side ? lean * ((y - ty) / h) * 0.6 : 0), y + wave(x0));
+    for (let x = x0; x <= x1; x += 8) g.lineTo(x, y + wave(x)); g.lineTo(x1 - (side ? 0 : lean * ((y - ty) / h) * 0.6), y + wave(x1));
+    g.lineTo(side ? W : cx - 3 - lean * 0.34, H + 20); g.lineTo(side ? cx + 3 - lean * 0.34 : 0, H + 20); g.closePath(); g.fillStyle = b ? p.rock[b - 1] : p.turf; g.fill();
+  }
+  // the two offices and the wire between them
+  const k = clamp(h / 190, 0.75, 1.5), sx = W * (wide() ? 0.2 : 0.17), px = W * (wide() ? 0.8 : 0.82), sy = ty + wave(sx), py = ty + dy + wave(px), fs = wide() ? 18 : 14;
+  const poles = [[sx + 30 * k, sy - 44 * k], [cx - 26, ty + wave(cx - 26) - 52 * k], [cx + 30, ty + dy + wave(cx + 30) - 52 * k], [px - 32 * k, py - 50 * k]];
+  for (const i of [1, 2]) { const [x, y] = poles[i]; line(x, y, x, y + 54 * k, p.text, 4); line(x - 9, y + 5, x + 9, y + 5, p.text, 3); }
+  const sag = (i, u) => { const a = poles[i], b = poles[i + 1]; return [mix(a[0], b[0], u), mix(a[1], b[1], u) + Math.sin(u * Math.PI) * 9]; };
+  for (let i = 0; i < 3; i++) { g.beginPath(); for (let u = 0; u <= 1.001; u += 0.125) { const [x, y] = sag(i, u); if (u) g.lineTo(x, y); else g.moveTo(x, y); } g.strokeStyle = p.text; g.lineWidth = 2; g.stroke(); }
+  for (const m of msgs) { const u = clamp(m.t, 0, 0.999) * 3, [x, y] = sag(Math.floor(u), u % 1); if (m.again) { g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + 7, y + 5); g.lineTo(x - 7, y + 5); g.closePath(); g.fillStyle = p.hot; g.fill(); } else dot(x, y, 5.5, p.ink); }
+  g.save(); g.translate(sx, sy); g.scale(k, k); box(-30, -46, 60, 48, 3, p.wall); rr(-30, -46, 60, 48, 3); g.strokeStyle = p.text; g.lineWidth = 2.5; g.stroke();
+  for (let i = 0; i < 4; i++) { const c = i % 2 ? p.paper : p.hot; g.beginPath(); g.moveTo(-34 + i * 17, -46); g.lineTo(-17 + i * 17, -46); g.lineTo(-17 + i * 17, -36); g.quadraticCurveTo(-25.5 + i * 17, -28, -34 + i * 17, -36); g.closePath(); g.fillStyle = c; g.fill(); g.stroke(); } box(-8, -22, 16, 24, 2, p.text); g.restore();
+  g.save(); g.translate(px, py); g.rotate(slab * 0.1 + (amp > 1 && !calm() ? Math.sin(now * 31) * 0.012 * amp : 0)); g.scale(k, k); box(-29, -62, 58, 66, 3, p.wall); rr(-29, -62, 58, 66, 3); g.strokeStyle = p.text; g.lineWidth = 2.5; g.stroke();
+  const full = live ? clamp(live.line / 180, 0, 1) : 0; // its windows fill up with waiting messages
+  for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) { const i = r * 4 + q; box(-23 + q * 12, -56 + (3 - r) * 13, 9, 9, 1, i < Math.ceil(full * 16) ? p.hot : p.grid); } g.restore();
+  put("Shop", sx, ty + 26 + (wide() ? 8 : 5), fs, "#ffffff", { weight: 700 }); put(beat === "open" ? "Pull Payments down" : "Payments", beat === "open" ? Math.min(px, W - 76) : px, ty + dy + 26 + (wide() ? 8 : 5), fs, "#ffffff", { weight: 700 });
+  if (beat === "open") { const a = calm() ? 0 : Math.abs(Math.sin(now * 2.4)) * 8, ax = px, ay = H - 20 + a; line(ax, ay - 16, ax, ay, "#ffffff", 5); g.beginPath(); g.moveTo(ax - 11, ay - 6); g.lineTo(ax + 11, ay - 6); g.lineTo(ax, ay + 9); g.closePath(); g.fillStyle = "#ffffff"; g.fill(); }
+  const note = beat === "quake" ? null : beat === "guess" ? "Still. Repaired." : ["judge", "why"].includes(beat) || (beat === "reveal" && since > 3) ? "Still trembling, all from repeats" : null;
+  if (note) put(note, W / 2, H - 16, fs + 1, "#ffffff", { weight: 700 });
+  over($("slab"), cx + 8, top + 12, W - cx - 16, h - 20);
+}
+function wire(ev, dt) {
+  for (const e of ev) if (e.type === "ask" && (e.k.n % 4 === 0) && msgs.length < 40) msgs.push({ t: 0, again: e.again });
+  for (const m of msgs) m.t += dt / 1.1; msgs = msgs.filter((m) => m.t < 1);
+}
+function draw(dt) {
+  const p = pal(); view = calm() ? (beat === "pin" ? 1 : 0) : clamp(view + (beat === "pin" ? dt * 1.1 : -dt), 0, 1);
+  if (beat === "pin" && alt && !paused && view > 0.5) shown = Math.min(alt.out.length, calm() ? 1e9 : shown + Math.max(1, Math.round(dt * 90)));
+  g.save(); if (beat === "quake" && !calm()) g.translate(Math.sin(now * 47) * 2.5, Math.sin(now * 61) * 2);
+  paper(p); ground(p, dt); g.restore(); narrate();
+}
+let tail = 0;
+function step(dt) {
+  since += dt;
+  if (!frozen()) {
+    sim.fault = beat === "quake"; sim.step(dt); wire(sim.drain(), dt);
+    if (n % EVERY === 0) { hist.push(mark(sim)); if (hist.length % 5 === 0) ping(200 + sim.share() * 500, .03, "sine", .015); }
+    n += 1;
+  } else if (beat !== "guess") { // the town keeps going while the paper waits
+    const r = beat === "pin" ? (alt ? alt.out[Math.min(shown, alt.out.length) - 1] || alt.out[0] : hist[hist.length - 1]) : hist[hist.length - 1];
+    tail += dt * r.ask / 4; while (tail > 1) { tail -= 1; msgs.push({ t: 0, again: Math.random() > 6 / Math.max(6, r.ask) }); }
+    wire([], dt);
+  }
+  director();
+}
+shell();
+for (let i = 0; i < 15 * 30; i++) step(STEP); // the paper already has some history on it
+go("open");
+const slabB = $("slab"); let y0 = null;
+slabB.addEventListener("pointerdown", (e) => { y0 = e.clientY; slabB.setPointerCapture(e.pointerId); });
+slabB.addEventListener("pointermove", (e) => { if (y0 !== null) { pull = clamp((e.clientY - y0) / 60, 0, 1); if (pull >= 0.8) { y0 = null; pull = 0; shake(); } } });
+for (const t of ["pointerup", "pointercancel"]) slabB.addEventListener(t, () => { y0 = null; pull = 0; });
+slabB.addEventListener("click", shake); $("go").addEventListener("click", shake);
+for (const b of $("guess").children) b.addEventListener("click", () => setGuess(b.dataset.guess));
+const spot = (e) => { const b = cv.getBoundingClientRect(), x0 = xOf(n), x = e.clientX - b.left, y = e.clientY - b.top; return { t: clamp((x - x0) / (W - 16 - x0), 0, 1), v: clamp((upper().b - y) / (upper().b - upper().a), 0, 1) }; };
+cv.addEventListener("pointerdown", (e) => { if (beat !== "guess") return; cv.setPointerCapture(e.pointerId); drawing = [{ t: 0, v: hist[hist.length - 1].share }]; const q = spot(e); if (q.t > 0) drawing.push(q); });
+cv.addEventListener("pointermove", (e) => { if (!drawing || beat !== "guess") return; const q = spot(e); if (q.t > drawing[drawing.length - 1].t) drawing.push(q); });
+for (const t of ["pointerup", "pointercancel"]) cv.addEventListener(t, () => {
+  if (!drawing || beat !== "guess") return;
+  const end = drawing[drawing.length - 1];
+  if (end.t > 0.3) { if (end.t < 1) drawing.push({ t: 1, v: end.v }); guess = drawing; drawing = null; go("reveal"); } else drawing = null; // a stray tap is not a guess
+});
+for (const b of $("fixes").children) b.addEventListener("click", () => { for (const o of $("fixes").children) o.setAttribute("aria-pressed", o === b); choose(b.dataset.fix); ping(520, .08, "triangle"); });
+$("pin").addEventListener("input", () => { if (pick) { choose(pick, Math.round($("pin").value / 100 * total())); shown = 1e9; } });
+run(step, draw, () => (beat === "quake" ? 1.4 : beat === "reveal" ? 2 : 1));
+</script>
+</body>
+</html>
