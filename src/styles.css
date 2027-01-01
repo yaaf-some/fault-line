@@ -23,7 +23,8 @@
 }
 
 :root {
-  color-scheme: light;
+  /* "only" also stops a browser from darkening the page by itself. */
+  color-scheme: only light;
   --chassis: #e6e4dd;
   --panel: #f3f2ed;
   --hairline: #c8c5bc;
