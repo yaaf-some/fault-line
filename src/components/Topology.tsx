@@ -23,7 +23,7 @@ function layout(run: Run, tall: boolean): Layout {
   const boxes = new Map<string, Box>();
   if (tall) {
     // On a narrow screen the chain runs downwards; nodes side by side share a line.
-    const [width, h, gap] = [360, 40, 18];
+    const [width, h, gap] = [360, 36, 12];
     for (const node of nodes) {
       const peers = nodes.filter((other) => other.col === node.col);
       const w = peers.length > 1 ? 168 : 280;
@@ -32,14 +32,14 @@ function layout(run: Run, tall: boolean): Layout {
     }
     return { width, height: 6 + cols * h + (cols - 1) * gap, boxes, tall };
   }
-  const [width, w, h] = [760, 116, 66];
+  const [width, w, h] = [760, 116, 72];
   const gap = (width - 8 - cols * w) / (cols - 1);
   const split = nodes.some((n) => n.row !== 1);
   for (const node of nodes) {
-    const y = split ? 6 + node.row * 62 : 12;
+    const y = split ? 4 + node.row * 66 : 10;
     boxes.set(node.id, { x: 4 + node.col * (w + gap), y, w, h });
   }
-  return { width, height: split ? 202 : 90, boxes, tall };
+  return { width, height: split ? 212 : 92, boxes, tall };
 }
 
 const narrow = "(max-width: 899px)";
@@ -87,19 +87,19 @@ export function Topology({ run, playing }: { run: Run; playing: boolean }) {
             return (
               <g key={view.id} className={`node node-${view.health}`}>
                 <rect {...{ x: box.x, y: box.y, width: box.w, height: box.h }} rx={5} />
-                <circle cx={box.x + 13} cy={box.y + 14} r={7} className="bezel" />
-                <circle cx={box.x + 13} cy={box.y + 14} r={4} className="led" />
-                <text x={box.x + 25} y={box.y + 18} className="name">
+                <circle cx={box.x + 13} cy={box.y + 11} r={6} className="bezel" />
+                <circle cx={box.x + 13} cy={box.y + 11} r={3.5} className="led" />
+                <text x={box.x + 25} y={box.y + 15} className="name">
                   {names.get(view.id)}
                 </text>
-                <text x={box.x + 7} y={box.y + 32} className="note">
+                <text x={box.x + 7} y={box.y + 28} className="note">
                   {view.note}
                 </text>
                 {view.health !== "ok" && (
                   <text
-                    x={box.x + box.w - 7}
-                    y={box.y + (plan.tall ? 18 : 48)}
-                    textAnchor="end"
+                    x={plan.tall ? box.x + box.w - 7 : box.x + 7}
+                    y={box.y + (plan.tall ? 15 : 56)}
+                    textAnchor={plan.tall ? "end" : "start"}
                     className="state"
                   >
                     {STATE[view.health]}
@@ -107,9 +107,9 @@ export function Topology({ run, playing }: { run: Run; playing: boolean }) {
                 )}
                 {view.queue > 0 && (
                   <text
-                    x={box.x + box.w - 7}
-                    y={box.y + 32}
-                    textAnchor="end"
+                    x={plan.tall ? box.x + box.w - 7 : box.x + 7}
+                    y={box.y + (plan.tall ? 28 : 42)}
+                    textAnchor={plan.tall ? "end" : "start"}
                     className="note"
                   >
                     {view.queue} waiting
@@ -117,14 +117,14 @@ export function Topology({ run, playing }: { run: Run; playing: boolean }) {
                 )}
                 <rect
                   x={box.x + 7}
-                  y={box.y + box.h - 6}
+                  y={box.y + box.h - 5}
                   width={box.w - 14}
                   height={3}
                   className="track"
                 />
                 <rect
                   x={box.x + 7}
-                  y={box.y + box.h - 6}
+                  y={box.y + box.h - 5}
                   width={(box.w - 14) * Math.min(1, Math.max(view.load, queued))}
                   height={3}
                   className="meter"
@@ -151,6 +151,8 @@ type Dot = { from: string; to: string; kind: Kind; age: number; lane: number };
 
 const REQUESTS_PER_DOT = 5;
 const TRAVEL = 700;
+// Past this many on one line, more dots only turn into a block of colour.
+const MOST: Record<Kind, number> = { ok: 9, retry: 9, fail: 7 };
 const COLOR: Record<Kind, string> = { ok: "#0f8a43", retry: "#b26a00", fail: "#c81e1e" };
 
 function Particles({ run, plan, playing }: { run: Run; plan: Layout; playing: boolean }) {
@@ -191,7 +193,12 @@ function Particles({ run, plan, playing }: { run: Run; plan: Layout; playing: bo
             const zone = alive[lane % Math.max(1, alive.length)]?.id ?? "az2";
             const from = a === "workers" ? zone : a;
             const to = b === "workers" ? zone : b;
-            if (dots.length < 260) dots.push({ from, to, kind, age: 0, lane: lane % 7 });
+            const alike = dots.filter(
+              (d) => d.from === from && d.to === to && d.kind === kind,
+            ).length;
+            // A negative age is a dot that has not left yet, so they don't move in rows.
+            const age = -Math.random() * TRAVEL * 0.6;
+            if (alike < MOST[kind]) dots.push({ from, to, kind, age, lane: lane % 7 });
           }
           owed.set(name, due);
         }
@@ -199,9 +206,10 @@ function Particles({ run, plan, playing }: { run: Run; plan: Layout; playing: bo
 
       const box = element.getBoundingClientRect();
       const ratio = window.devicePixelRatio || 1;
-      if (element.width !== Math.round(box.width * ratio)) {
-        element.width = Math.round(box.width * ratio);
-        element.height = Math.round(box.height * ratio);
+      const [wide, high] = [box.width, box.height].map((v) => Math.round(v * ratio));
+      if (element.width !== wide || element.height !== high) {
+        element.width = wide as number;
+        element.height = high as number;
       }
       const scale = element.width / plan.width;
       pen.setTransform(scale, 0, 0, scale, 0, 0);
@@ -213,11 +221,12 @@ function Particles({ run, plan, playing }: { run: Run; plan: Layout; playing: bo
         if (done >= 1 || !plan.boxes.has(dot.from) || !plan.boxes.has(dot.to))
           return false;
         const line = ends(plan, dot.from, dot.to);
+        if (done < 0) return true;
         // Failures turn back part of the way along and drift off the line.
         const along = dot.kind === "fail" ? Math.min(done, 0.6) : done;
         const drift =
           (dot.lane - 3) * 2.4 + (dot.kind === "fail" ? (done - along) * 45 : 0);
-        const x = line.x1 + (line.x2 - line.x1) * along + (plan.tall ? drift * 2 : 0);
+        const x = line.x1 + (line.x2 - line.x1) * along + (plan.tall ? drift * 7 : 0);
         const y = line.y1 + (line.y2 - line.y1) * along + (plan.tall ? 0 : drift);
         pen.fillStyle = pen.strokeStyle = COLOR[dot.kind];
         pen.globalAlpha = dot.kind === "fail" ? 1 - done * 0.6 : 1;

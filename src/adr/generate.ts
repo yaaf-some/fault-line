@@ -54,7 +54,7 @@ export function record(run: Run): string {
 
   const decisions = chosen.map((fix) => {
     const value = fix.dial
-      ? ` (${fix.dial.label.toLowerCase()}: ${world.dial(fix.id)}${fix.dial.unit ? ` ${fix.dial.unit}` : ""})`
+      ? ` (${fix.dial.label.toLowerCase()}: ${world.dial(fix.id)}${/^(%|$)/.test(fix.dial.unit) ? "" : " "}${fix.dial.unit})`
       : "";
     return `- **${fix.name}**${value}. ${fix.does}`;
   });

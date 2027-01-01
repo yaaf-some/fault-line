@@ -26,10 +26,10 @@ export function Screen({ run, ghost, cursor }: Props) {
       <dl className="readouts">
         <Readout
           name="p99 latency"
-          value={p99 === null ? "none" : Math.round(p99).toString()}
-          unit={p99 === null ? "served" : "ms"}
+          value={p99 === null ? "n/a" : Math.round(p99).toString()}
+          unit={p99 === null ? "" : "ms"}
           tone={p99 === null ? (sample ? "bad" : "ok") : p99 < targets.p99 ? "ok" : "bad"}
-          target={`under ${targets.p99}`}
+          target={sample && p99 === null ? "none served" : `under ${targets.p99}`}
         />
         <Readout
           name="Served"

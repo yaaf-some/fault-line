@@ -282,6 +282,7 @@ export function App() {
             </span>
           </div>
           <Screen run={run} ghost={sim.ghost} cursor={cursor} />
+          <Topology run={run} playing={playing} />
           <div className="tape">
             <input
               type="range"
@@ -312,7 +313,6 @@ export function App() {
               Compare with no fixes
             </label>
           </div>
-          <Topology run={run} playing={playing} />
           <div className="transport">
             {!(narrow && timed) && playButton}
             <fieldset className="segmented speeds">
