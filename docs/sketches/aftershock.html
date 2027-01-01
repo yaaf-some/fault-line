@@ -6,6 +6,7 @@
 <meta name="darkreader-lock">
 <meta name="color-scheme" content="light dark">
 <title>Faultline sketch C: Aftershock</title>
+<meta name="claude:search" content="A clickable sketch of an interactive explainer of a retry storm as a seismograph chart above a fault line. You shake the ground, draw what you think happens next, and replay the run with a fix pinned at a chosen moment. A toy model, not the real engine.">
 <style>
 :root{color-scheme:light dark;--bg:#e6f4df;--ink:#2a1a5e;--soft:#54498a;--focus:#d6006c;--hot:#c92a1a;--btn:#fff;--font:"Avenir Next Condensed","DIN Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#101a17;--ink:#e0d6ff;--soft:#aea3dc;--focus:#ffd23f;--hot:#ff8a75;--btn:#1d2b27}}
@@ -17,7 +18,7 @@ header h1{font-size:20px;line-height:1.1;flex:1}
 header h1 small{display:block;font-size:12px;font-weight:500;color:var(--soft);letter-spacing:0;text-transform:none;margin-top:2px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 header button{min-height:44px;padding:0 10px;border:0;background:none;font-size:14px;font-weight:600;border-radius:8px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-.stage{position:relative;flex:1;min-height:360px;overflow:hidden}
+.stage{position:relative;flex:1;min-height:280px;overflow:hidden}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hot{position:absolute;background:none;border:0;border-radius:18px;padding:0}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
@@ -39,8 +40,9 @@ header button{font-size:16px}
 .row button:active{transform:translateY(3px);border-bottom-width:1px}
 .row button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #tools{flex:1}
-#pinrow{display:flex;align-items:center;gap:10px;font-weight:700;margin-top:6px}
-#pinrow input{flex:1;min-width:0;height:44px;accent-color:var(--hot)}
+/* The slider has its own row, so the words beside it can change length without moving it. */
+#pinrow{display:flex;flex-wrap:wrap;column-gap:10px;font-weight:700;margin-top:6px}
+#pinrow input{order:1;flex:0 0 100%;margin:0;height:44px;accent-color:var(--hot)}
 #slab{cursor:ns-resize;touch-action:none}
 @media(min-width:800px){.row{flex:none}#say{font-size:21px}}
 </style>
