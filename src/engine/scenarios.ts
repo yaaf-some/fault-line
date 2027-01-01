@@ -34,6 +34,8 @@ export type Scenario = {
   number: string;
   name: string;
   fault: { button: string; armed: string; detail: string };
+  /** What this model assumes or has not measured. On screen, never behind a click. */
+  unproven: string;
   /** What the visitor saw, in one line, shown when a run is lost. */
   lesson: string;
   /** The same for a run that meets every goal. */
@@ -71,6 +73,8 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       armed: "Payments slow",
       detail: "The payment service takes 900 ms instead of 80 ms.",
     },
+    unproven:
+      "Payments here finish work that checkout has already given up on. A service that cancels that work could recover by itself.",
     lesson:
       "The slowdown ended, but your own retries kept the system down. Engineers call this a metastable failure.",
     win: "Retries did not pile up into more load, so the system came back when payments did.",
@@ -172,6 +176,8 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       detail:
         "Eighteen times the traffic, mostly for new products, as cached copies expire.",
     },
+    unproven:
+      "How the database slows under load is a formula not measured from a real one, and it may be far harsher than yours.",
     lesson:
       "Hundreds of identical misses asked the database the same question at once. This is a cache stampede.",
     win: "The database was not buried in queries it could never finish in time, so the caches filled again.",
@@ -242,6 +248,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       armed: "Zone 1 down",
       detail: "Half the workers vanish and malformed jobs start arriving.",
     },
+    unproven: "This scenario has not been checked against real running software.",
     lesson:
       "Half the capacity left and broken jobs looped for ever, so healthy work starved behind them.",
     win: "Broken jobs were set aside instead of looping, so the zone that was left kept up with real work.",

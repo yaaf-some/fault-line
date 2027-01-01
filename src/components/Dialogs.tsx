@@ -4,6 +4,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { record } from "../adr/generate";
 import type { Run } from "../engine/run";
+import { SCENARIO_IDS, SCENARIOS } from "../engine/scenarios";
 import { Markdown } from "./Markdown";
 
 function Sheet(props: {
@@ -166,6 +167,14 @@ export function ModelCard({ onClose }: { onClose: () => void }) {
         <li>Service times follow simple curves, not real production traces.</li>
         <li>Each system is a few boxes. Real ones have many more ways to fail.</li>
         <li>The prices are invented, and only their order of size is meant.</li>
+      </ul>
+      <p>What each scenario assumes or has not measured:</p>
+      <ul>
+        {SCENARIO_IDS.map((id) => (
+          <li key={id}>
+            <strong>{SCENARIOS[id].name}:</strong> {SCENARIOS[id].unproven}
+          </li>
+        ))}
       </ul>
       <p>Treat it as a way to build intuition, not to size a real system.</p>
       <p>

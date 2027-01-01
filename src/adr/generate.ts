@@ -70,6 +70,7 @@ export function record(run: Run): string {
     "## Status",
     "",
     "Proposed, from a Faultline simulation. The prices are invented.",
+    scenario.unproven,
     "",
     "## Context",
     "",

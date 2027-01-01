@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { simulate } from "../../src/engine/run";
+import { SCENARIO_IDS, SCENARIOS } from "../../src/engine/scenarios";
 
 // Every test also fails on a script error, a console error or a missing file.
 const test = base.extend({
@@ -103,6 +104,18 @@ test("the other two scenarios break when their fault is thrown", async ({
     await fast(page);
     await expect(status(page)).toContainText(/failing|slow/i, { timeout: 30_000 });
     await page.screenshot({ path: `shots/${info.project.name}-${shot}.png` });
+  }
+});
+
+test("every scenario says on screen what is simulated and unproven", async ({
+  page,
+}) => {
+  await page.goto("./");
+  for (const id of SCENARIO_IDS) {
+    await button(page, new RegExp(SCENARIOS[id].name)).click();
+    const caveat = page.getByText("Simulation, invented prices.").locator("..");
+    await expect(caveat).toBeVisible();
+    await expect(caveat).toContainText(SCENARIOS[id].unproven);
   }
 });
 

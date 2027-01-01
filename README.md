@@ -72,6 +72,14 @@ This is a model for building intuition, not a tool for sizing a real system. Net
 no time, service times follow simple curves, and the prices are invented. Browser tests run
 in Chromium only.
 
+Each scenario says on screen what it assumes or has not measured:
+
+- **Retry storm:** payments finish work that checkout has already given up on. A service that
+  cancels that work could recover by itself.
+- **Cache stampede:** how the database slows under load is a formula not measured from a
+  real one.
+- **Zone blackout:** not checked against real running software.
+
 ## Who built it
 
 AI agents wrote the code, working from a plan and under the checks above. The repository

@@ -297,6 +297,9 @@ export function App() {
             <p className="hint">Try turning on a fix.</p>
           )}
           <Screen run={run} ghost={sim.ghost} cursor={cursor} />
+          <p className="caveat">
+            <strong>Simulation, invented prices.</strong> {scenario.unproven}
+          </p>
           <Topology run={run} playing={playing} past={past} />
           <div className="tape">
             <label className="look">

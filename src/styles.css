@@ -471,6 +471,14 @@ input[type="range"] {
   margin: -4px 0 6px;
   font-weight: 600;
 }
+.caveat {
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.caveat strong {
+  color: var(--ink);
+}
 .node .name {
   font-weight: 700;
 }
