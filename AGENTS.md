@@ -6,8 +6,6 @@
 2. Run `npm run check` before opening it.
 3. The pipeline runs every check, then merges and releases it. Nothing waits for the owner.
 4. A draft is checked but not merged until it is marked ready.
-5. A change under `.github/workflows/` cannot be merged by the pipeline's token. Merge it
-   yourself once every check is green.
 
 ## Rules
 
