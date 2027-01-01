@@ -23,3 +23,13 @@ test("the page loads and shows its name, with no errors", async ({ page }, info)
   await page.screenshot({ path: `shots/${info.project.name}-home.png`, fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test("the page keeps its own colours when a browser tries to darken it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("./");
+
+  await expect(page.locator('meta[name="darkreader-lock"]')).toHaveCount(1);
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light only");
+});
