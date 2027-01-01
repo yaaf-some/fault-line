@@ -180,7 +180,9 @@ function Particles({ run, plan, playing }: { run: Run; plan: Layout; playing: bo
         run.world.takeFlows();
       }
       const views = run.world.nodes();
-      const alive = views.filter((v) => v.id.startsWith("az") && v.health !== "off");
+      const zones = views.filter((v) => v.id.startsWith("az"));
+      // Only failed requests may touch a zone that is down.
+      const up = zones.filter((v) => v.health !== "off");
 
       for (const [key, flow] of run.world.takeFlows()) {
         const [a = "", b = ""] = key.split(">");
@@ -190,7 +192,9 @@ function Particles({ run, plan, playing }: { run: Run; plan: Layout; playing: bo
           while (due >= 1) {
             due -= 1;
             lane += 1;
-            const zone = alive[lane % Math.max(1, alive.length)]?.id ?? "az2";
+            const dead =
+              kind === "fail" ? zones.find((v) => v.health === "off") : undefined;
+            const zone = dead?.id ?? up[lane % Math.max(1, up.length)]?.id ?? "az2";
             const from = a === "workers" ? zone : a;
             const to = b === "workers" ? zone : b;
             const alike = dots.filter(
@@ -226,7 +230,7 @@ function Particles({ run, plan, playing }: { run: Run; plan: Layout; playing: bo
         const along = dot.kind === "fail" ? Math.min(done, 0.6) : done;
         const drift =
           (dot.lane - 3) * 2.4 + (dot.kind === "fail" ? (done - along) * 45 : 0);
-        const x = line.x1 + (line.x2 - line.x1) * along + (plan.tall ? drift * 7 : 0);
+        const x = line.x1 + (line.x2 - line.x1) * along + (plan.tall ? drift * 5 : 0);
         const y = line.y1 + (line.y2 - line.y1) * along + (plan.tall ? 0 : drift);
         pen.fillStyle = pen.strokeStyle = COLOR[dot.kind];
         pen.globalAlpha = dot.kind === "fail" ? 1 - done * 0.6 : 1;
