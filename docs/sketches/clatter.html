@@ -6,6 +6,7 @@
 <meta name="darkreader-lock">
 <meta name="color-scheme" content="light dark">
 <title>Faultline sketch B: Clatter</title>
+<meta name="claude:search" content="A clickable sketch of an interactive explainer of a retry storm as a marble machine. You hold a wheel still, let go, watch the track stay jammed with copied marbles, and pull a lever to clear it. A toy model, not the real engine.">
 <style>
 :root{color-scheme:light dark;--bg:#bfe3ea;--ink:#14233b;--soft:#31506a;--focus:#d6006c;--plate:#fff;--lever:#1d4ed8;--font:"Avenir Next","Century Gothic",Futura,"Trebuchet MS",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#0e2230;--ink:#e9f6f8;--soft:#a5c6d0;--focus:#ffd23f;--plate:#173547;--lever:#7aa2ff}}
@@ -381,6 +382,7 @@ function springs(p) {
   if (sim.fix === "backoff") { dot(bx + 8, y - 22, 9, p.plate); g.beginPath(); g.arc(bx + 8, y - 22, 9, 0, 7); g.strokeStyle = p.ink; g.lineWidth = 2; g.stroke(); line(bx + 8, y - 22, bx + 8 + Math.cos(now * 2) * 6, y - 22 + Math.sin(now * 2) * 6, p.ink, 2); }
 }
 function draw(dt) {
+  shape(); // the first frame can come before the first step has laid out the track
   if (calm()) roll(0.001);
   const p = pal(), w = wheelAt(), wide = W > 720, e = track[track.length - 1];
   g.fillStyle = p.back; g.fillRect(0, 0, W, H);
