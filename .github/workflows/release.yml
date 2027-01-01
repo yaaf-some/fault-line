@@ -135,19 +135,23 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - name: wait until the site serves the previous version again
+        id: restored
         run: |
           SHA=$(git show "$PREVIOUS:release.json" | jq -r .sha) node ci/wait-for-live.mjs
         env:
           PREVIOUS: ${{ needs.publish.outputs.previous }}
       - name: open an issue, which GitHub emails to the owner
+        if: ${{ !cancelled() }}
         run: |
-          if [ "$DRILL" = "true" ]; then title="Rollback drill: previous version restored"
+          if [ "$RESTORED" != "success" ]; then title="Rollback could not be confirmed: check the site"
+          elif [ "$DRILL" = "true" ]; then title="Rollback drill: previous version restored"
           else title="Release failed its live test and was rolled back"; fi
           number=$(gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$title" \
             -f body="Commit $GITHUB_SHA. Run: $RUN_URL" --jq .number)
-          if [ "$DRILL" = "true" ]; then
+          if [ "$DRILL" = "true" ] && [ "$RESTORED" = "success" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed
           fi
         env:
           DRILL: ${{ needs.live.outputs.drill }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESTORED: ${{ steps.restored.outcome }}

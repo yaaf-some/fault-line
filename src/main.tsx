@@ -1,13 +1,40 @@
-import { StrictMode } from "react";
+import { Component, type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
+
+class Safety extends Component<{ children: ReactNode }, { broken: boolean }> {
+  override state = { broken: false };
+
+  static getDerivedStateFromError() {
+    return { broken: true };
+  }
+
+  override render() {
+    if (!this.state.broken) return this.props.children;
+    return (
+      <main className="fallback">
+        <h1>Faultline</h1>
+        <p>Something broke in the simulator itself, not in your design.</p>
+        <button
+          type="button"
+          className="key-button primary"
+          onClick={() => window.location.assign(window.location.pathname)}
+        >
+          Start again
+        </button>
+      </main>
+    );
+  }
+}
 
 const root = document.getElementById("root");
 if (!root) throw new Error('index.html has no element with id "root"');
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <Safety>
+      <App />
+    </Safety>
   </StrictMode>,
 );
