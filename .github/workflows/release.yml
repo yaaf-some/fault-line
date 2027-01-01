@@ -1,0 +1,152 @@
+# Publishes main to GitHub Pages: verify again, publish, test the live site, and put the
+# previous version back if the live test fails.
+name: release
+
+on:
+  push:
+    branches: [main]
+  # Used by the merge job in ci.yml, and by hand from the Actions tab.
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: "Rollback drill: fail the live test on purpose"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One release at a time, never cut off half way.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://yaaf-some.github.io/fault-line/
+
+jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pages: write
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+      previous: ${{ steps.publish.outputs.previous }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: ${{ runner.temp }}/dist
+      - id: publish
+        name: publish, unless main has moved on
+        run: |
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "::notice::A newer commit is on main and has its own release"
+            exit 0
+          fi
+          ci/publish.sh release "$RUNNER_TEMP/dist" "release $GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      # A push made with the workflow's token does not start a Pages build by itself.
+      - if: steps.publish.outputs.published != ''
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  live:
+    name: test the live site
+    needs: publish
+    if: needs.publish.outputs.published != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node ci/wait-for-live.mjs
+        env:
+          SHA: ${{ github.sha }}
+      # A drill is asked for by the input, or by "[drill rollback]" in the merged title.
+      - id: expect
+        run: |
+          expected=$GITHUB_SHA
+          if [ "$DRILL" = "true" ] || git log -1 --format=%s | grep -qF '[drill rollback]'; then
+            echo "::notice::Rollback drill: the live test is set to fail"
+            expected=rollback-drill
+            echo "drill=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "sha=$expected" >> "$GITHUB_OUTPUT"
+        env:
+          DRILL: ${{ inputs.drill }}
+      - run: npm run test:acceptance
+        env:
+          BASE_URL: ${{ env.SITE_URL }}
+          EXPECT_SHA: ${{ steps.expect.outputs.sha }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: live-shots
+          path: shots
+          retention-days: 7
+          if-no-files-found: ignore
+    outputs:
+      drill: ${{ steps.expect.outputs.drill }}
+
+  live-screenshots:
+    needs: live
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: live-shots
+          path: shots
+      - run: ci/publish-shots.sh shots live
+
+  rollback:
+    needs: [publish, live]
+    if: >-
+      !cancelled() && needs.publish.outputs.published != '' &&
+      needs.live.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ci/publish.sh rollback "$PREVIOUS" "$PUBLISHED"
+        env:
+          PREVIOUS: ${{ needs.publish.outputs.previous }}
+          PUBLISHED: ${{ needs.publish.outputs.published }}
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: open an issue, which GitHub emails to the owner
+        run: |
+          if [ "$DRILL" = "true" ]; then title="Rollback drill: previous version restored"
+          else title="Release failed its live test and was rolled back"; fi
+          number=$(gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$title" \
+            -f body="Commit $GITHUB_SHA. Run: $RUN_URL" --jq .number)
+          if [ "$DRILL" = "true" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed
+          fi
+        env:
+          DRILL: ${{ needs.live.outputs.drill }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
