@@ -107,9 +107,7 @@ test("the other two scenarios break when their fault is thrown", async ({
   }
 });
 
-test("every scenario says on screen what is simulated and unproven", async ({
-  page,
-}) => {
+test("every scenario says on screen what is simulated and unproven", async ({ page }) => {
   await page.goto("./");
   for (const id of SCENARIO_IDS) {
     await button(page, new RegExp(SCENARIOS[id].name)).click();
