@@ -4,6 +4,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { record } from "../adr/generate";
 import type { Run } from "../engine/run";
+import { Markdown } from "./Markdown";
 
 function Sheet(props: {
   title: string;
@@ -65,17 +66,16 @@ export function DecisionRecord({ run, onClose }: { run: Run; onClose: () => void
         </button>
         <span role="status">{said}</span>
       </div>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling box must take focus */}
-      <pre tabIndex={0}>{text}</pre>
+      <Markdown text={text} />
     </Sheet>
   );
 }
 
 const GRADE_LINE = {
-  S: "Every goal met with a lean design.",
+  S: "Every goal met, with very few failures.",
   A: "Every goal met.",
   C: "It survived, but missed a goal.",
-  F: "The system is down.",
+  F: "It did not hold.",
 };
 
 export function Scorecard(props: {
@@ -89,6 +89,15 @@ export function Scorecard(props: {
   const { run } = props;
   const result = run.result();
   const { targets } = run.scenario;
+  const { met, grade } = result;
+  const lesson =
+    grade === "F"
+      ? run.scenario.lesson
+      : grade !== "C"
+        ? run.scenario.win
+        : met.p99 && met.budget
+          ? "It held, but over the cost cap. Every part you add has a bill."
+          : null;
   const goals = [
     {
       met: result.met.p99,
@@ -123,7 +132,10 @@ export function Scorecard(props: {
           </li>
         ))}
       </ul>
-      <p className="lesson">{run.scenario.lesson}</p>
+      {result.grade === "A" && (
+        <p>For an S, fail at most {targets.ace.toLocaleString("en-US")} requests.</p>
+      )}
+      {lesson && <p className="lesson">{lesson}</p>}
       <div className="sheet-actions">
         <button type="button" className="key-button primary" onClick={props.onRetry}>
           Try again

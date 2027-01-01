@@ -1,7 +1,7 @@
 // Writes an Architecture Decision Record for the design on screen, with numbers measured
 // against the same traffic and fault with no fixes.
 
-import { Run, type Sample, TICKS_PER_SECOND } from "../engine/run";
+import { Run, type Sample, served, TICKS_PER_SECOND } from "../engine/run";
 
 const SPAN = 10;
 
@@ -16,10 +16,14 @@ export type Measured = {
 export function measure(run: Run): Measured {
   const recent: Sample[] = run.samples.slice(-SPAN * 2);
   const total = (of: (s: Sample) => number) => recent.reduce((n, s) => n + of(s), 0);
-  const offered = total((s) => s.offered);
+  const sum = {
+    ok: total((s) => s.ok),
+    failed: total((s) => s.failed),
+    offered: total((s) => s.offered),
+  };
   const slowest = recent.flatMap((s) => (s.p99 === null ? [] : [s.p99]));
   return {
-    success: offered ? Math.min(1, total((s) => s.ok) / offered) : 1,
+    success: served(sum),
     p99: slowest.length ? Math.max(...slowest) : null,
     queue: recent.reduce((n, s) => Math.max(n, s.queue), 0),
     budget: run.budgetLeft,

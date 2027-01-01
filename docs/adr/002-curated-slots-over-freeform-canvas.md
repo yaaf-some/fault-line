@@ -18,5 +18,6 @@ a price and a stated downside.
 ## Consequences
 
 - Every combination can be tested, so each scenario is known to be winnable and losable.
+  The tests try them at the starting dial settings, on three seeds.
 - The whole game works with thumbs and with a keyboard.
 - Visitors cannot model their own system. That is out of scope for good.

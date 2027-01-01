@@ -70,12 +70,23 @@ test("a timed run ends on the scorecard the same engine computes here", async ({
 
   await card.getByRole("button", { name: "Decision record" }).click();
   const record = page.getByRole("dialog", { name: "Decision record" });
-  await expect(record).toContainText("# ADR: retry storm mitigation");
-  await expect(record).toContainText("**Circuit breaker**");
-  await expect(record).toContainText("## Trade-offs and risks");
+  const heading = (name: string) => record.getByRole("heading", { name });
+  await expect(heading("ADR: retry storm mitigation")).toBeVisible();
+  await expect(heading("Trade-offs and risks")).toBeVisible();
+  await expect(record.getByRole("strong").first()).toHaveText("Backoff with jitter");
   await page.screenshot({ path: `shots/${info.project.name}-7-record.png` });
   await page.keyboard.press("Escape");
   await expect(record).toBeHidden();
+});
+
+test("a healthy start raises no alarm", async ({ page }) => {
+  await page.goto("./");
+  for (const tab of [/Cache stampede/, /Zone blackout/]) {
+    await button(page, tab).click();
+    await expect(status(page)).toHaveText("All healthy.");
+  }
+  await page.waitForTimeout(1500);
+  await expect(status(page)).toHaveText("All healthy.");
 });
 
 test("the other two scenarios break when their fault is thrown", async ({

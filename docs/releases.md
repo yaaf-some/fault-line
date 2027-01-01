@@ -4,12 +4,13 @@
    budget, and browser tests of the built files on a phone and a desktop screen. The
    screenshots are committed to the `shots` branch.
 2. If every check passes, the pipeline squash-merges the pull request, refusing if the
-   branch moved after it was checked. A draft is checked but not merged.
+   branch moved after it was checked. A draft, or a pull request from a fork, is checked
+   but not merged.
 3. The release runs the same checks again on `main`, publishes the files to the `gh-pages`
    branch, waits for the site to serve the new commit, and runs the browser tests against
    the live site.
 4. If the live test fails, the previous version is put back, the pipeline waits until the
-   site serves it, and an issue is opened.
+   site serves it, and an issue is opened. If the site never serves it, the issue says so.
 
 The workflows are [ci.yml](../.github/workflows/ci.yml),
 [verify.yml](../.github/workflows/verify.yml) and
@@ -17,11 +18,11 @@ The workflows are [ci.yml](../.github/workflows/ci.yml),
 
 ## What has been tried on GitHub
 
-| Case                               | Result                                           |
-| ---------------------------------- | ------------------------------------------------ |
-| A passing pull request             | Merged and released by the pipeline (#1)         |
-| A pull request that breaks a test  | Not merged, nothing published (#2)               |
-| A release that fails its live test | Previous version restored, issue opened (#4, #5) |
+| Case                              | Result                                       |
+| --------------------------------- | -------------------------------------------- |
+| A passing pull request            | Merged and released by the pipeline (#1)     |
+| A pull request that breaks a test | Not merged, nothing published (#2)           |
+| A rollback drill (#4)             | Previous version restored, issue opened (#5) |
 
 ## Rehearsing a rollback
 

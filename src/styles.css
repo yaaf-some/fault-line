@@ -225,9 +225,23 @@
 }
 .readout dt,
 .readout .target,
+.readout .word,
 .unit {
   color: var(--oled-soft);
-  font-size: 11px;
+  font-size: 12px;
+}
+.readout dt {
+  font-family: "Archivo", system-ui, sans-serif;
+}
+.readout .word {
+  min-height: 17px;
+  font-weight: 500;
+}
+.readout.tone-warn .word {
+  color: var(--warn);
+}
+.readout.tone-bad .word {
+  color: var(--bad);
 }
 .readout .value {
   font-size: 23px;
@@ -246,11 +260,32 @@
 .readout.tone-bad .value {
   color: var(--bad);
 }
+.plot {
+  position: relative;
+  margin-top: 6px;
+}
+.axis {
+  position: absolute;
+  left: 2px;
+  color: var(--oled-soft);
+  font-size: 12px;
+  pointer-events: none;
+}
+.axis.top {
+  top: 0;
+}
+.axis.bottom {
+  bottom: 0;
+}
 .chart {
   display: block;
   width: 100%;
   height: 112px;
-  margin-top: 6px;
+}
+.line-target {
+  stroke: #8ab4ff;
+  stroke-dasharray: 1 5;
+  vector-effect: non-scaling-stroke;
 }
 .chart path {
   fill: none;
@@ -284,7 +319,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  font-size: 11px;
+  font-size: 12px;
+  color: var(--oled-soft);
+}
+.glossary {
+  margin-top: 4px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 12px;
   color: var(--oled-soft);
 }
 .key::before {
@@ -297,6 +338,9 @@
 }
 .key-latency::before {
   border-top: 2px dashed #8ab4ff;
+}
+.key-target::before {
+  border-top: 2px dotted #8ab4ff;
 }
 .key-fault::before {
   height: 9px;
@@ -317,10 +361,20 @@
 input[type="range"] {
   accent-color: var(--ink);
   min-width: 0;
-  min-height: 32px;
+  min-height: 44px;
 }
-.tape input[type="range"] {
-  flex: 1 1 160px;
+.look {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.look input {
+  flex: 1;
 }
 .check {
   display: inline-flex;
@@ -391,13 +445,39 @@ input[type="range"] {
   fill: var(--ink);
   font-size: 12px;
 }
+.past .stage {
+  opacity: 0.45;
+}
+.now {
+  font-size: 13px;
+  font-weight: 600;
+}
+.flows {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  font-size: 12px;
+}
+.flow-ok {
+  color: #0b6b33;
+}
+.flow-retry {
+  color: #8a5200;
+}
+.flow-fail {
+  color: #b00f0f;
+}
+.hint {
+  margin: -4px 0 6px;
+  font-weight: 600;
+}
 .node .name {
   font-weight: 700;
 }
 .node .note,
 .node .state {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   fill: var(--soft);
 }
 .node .state {
@@ -541,10 +621,15 @@ input[type="range"] {
 }
 
 footer {
-  padding: 20px 0 16px;
+  padding: 8px 0;
   font-family: var(--mono);
   font-size: 12px;
   color: var(--soft);
+}
+footer a {
+  display: inline-block;
+  min-width: 44px;
+  line-height: 44px;
 }
 
 .dock {
@@ -559,11 +644,45 @@ footer {
   border-top: 1px solid var(--ink);
   background: var(--chassis);
 }
-/* Whatever ends a short last row stretches to fill it. */
-.dock > :last-child:nth-child(3n + 2) {
+.dock-status {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.dock-status span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dock-status strong {
+  font-family: var(--mono);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ok);
+}
+.dock-status.tone-warn .dot {
+  background: var(--warn);
+}
+.dock-status.tone-bad .dot {
+  background: #e11d1d;
+}
+/* Whatever ends a short last row stretches to fill it. The status line sits above. */
+.dock > :last-child:nth-child(3n) {
   grid-column: span 2;
 }
-.dock > :last-child:nth-child(3n + 1) {
+.dock > :last-child:nth-child(3n + 2) {
   grid-column: 1 / -1;
 }
 .dock .guard {
@@ -638,15 +757,28 @@ footer {
   list-style: disc;
   padding-left: 20px;
 }
-.sheet pre {
-  padding: 12px;
-  border-radius: 6px;
-  background: var(--oled);
-  color: #f4f5f6;
-  font-family: var(--mono);
-  font-size: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.document > * + * {
+  margin-top: 8px;
+}
+.document h3 {
+  font-size: 17px;
+}
+.document h4 {
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.document table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.document th,
+.document td {
+  padding: 5px 6px;
+  border-top: 1px solid var(--hairline);
+  text-align: left;
+  vertical-align: top;
 }
 .grade {
   font-family: var(--mono);
@@ -686,7 +818,7 @@ footer {
 @media (max-width: 899px) {
   html {
     /* Keeps a focused control clear of the controls pinned to the bottom. */
-    scroll-padding-bottom: 170px;
+    scroll-padding-bottom: 200px;
   }
 }
 

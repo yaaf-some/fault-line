@@ -8,6 +8,7 @@ import {
   type Action,
   type Mode,
   Run,
+  served,
   TICKS_PER_SECOND,
   TIMED_SECONDS,
 } from "./engine/run";
@@ -46,27 +47,30 @@ function fromAddress(hash: string): Start {
   return { run: restore(decoded.run), playing: false, notice: "" };
 }
 
-function status(run: Run): { text: string; tone: "ok" | "warn" | "bad" } {
-  const sample = run.samples.at(-1);
+type Status = { text: string; tone: "ok" | "warn" | "bad" };
+
+/** The headline for the run as it stood at sample `at`. */
+function status(run: Run, at: number): Status {
+  const sample = run.samples[at];
   if (run.mode === "timed" && run.tick === 0) {
     return { text: "Pick your fixes, then start the clock.", tone: "ok" };
   }
   if (!sample) return { text: "Starting.", tone: "ok" };
-  const served = sample.offered ? sample.ok / sample.offered : 1;
+  const share = served(sample);
   const slow = sample.p99 !== null && sample.p99 > run.scenario.targets.p99;
   const { armed } = run.scenario.fault;
   if (sample.fault) {
-    if (served < 0.9) return { text: `${armed}. Requests are failing.`, tone: "bad" };
+    if (share < 0.9) return { text: `${armed}. Requests are failing.`, tone: "bad" };
     if (slow) return { text: `${armed}. Up, but slow.`, tone: "warn" };
     return { text: `${armed}. Holding.`, tone: "ok" };
   }
-  const faulted = run.samples.some((s) => s.fault);
-  if (served < 0.8) {
+  const faulted = run.samples.slice(0, at + 1).some((s) => s.fault);
+  if (share < 0.8) {
     return faulted
       ? { text: "The fault is over. You're still down.", tone: "bad" }
       : { text: "Too much traffic. Requests are failing.", tone: "bad" };
   }
-  if (served < 0.95) return { text: "Some requests are failing.", tone: "warn" };
+  if (share < 0.95) return { text: "Some requests are failing.", tone: "warn" };
   if (slow) return { text: "Up, but slow.", tone: "warn" };
   return { text: faulted ? "Recovered." : "All healthy.", tone: "ok" };
 }
@@ -90,8 +94,13 @@ export function App() {
   const narrow = useMedia("(max-width: 899px)");
   const { scenario, world, mode } = run;
   const timed = mode === "timed";
-  const now = status(run);
   const samples = run.samples.length;
+  // Looking back moves the headline and the clock with the chart.
+  const past = cursor !== null && cursor < samples - 1;
+  const at = past ? cursor : samples - 1;
+  const now = status(run, at);
+  const sample = run.samples[at];
+  const seconds = past ? (sample?.second ?? 0) : run.seconds;
 
   const load = useCallback(
     (next: Run, play: boolean) => {
@@ -127,7 +136,7 @@ export function App() {
     heard.hear({
       ok: sample.ok,
       retries: Math.max(0, sample.attempts - sample.offered),
-      down: sample.offered > 0 && sample.ok / sample.offered < 0.6,
+      down: served(sample) < 0.6,
     });
   }, [run, samples, playing, sound]);
 
@@ -175,7 +184,10 @@ export function App() {
 
   const rewind = (to: number) => {
     const tick = Math.round((run.samples[to]?.second ?? 0) * TICKS_PER_SECOND);
-    const actions = run.actions.filter((a) => a.tick < tick);
+    // Going back drops your own later changes. The fault and the traffic happen again.
+    const actions = [...run.actions, ...run.pending].filter(
+      (a) => a.tick < tick || a.type === "fault" || a.type === "load",
+    );
     load(restore({ id: run.id, mode, seed: run.seed, tick, actions }), false);
   };
 
@@ -278,28 +290,32 @@ export function App() {
           <div className={`status tone-${now.tone}`}>
             <h2 aria-live="polite">{now.text}</h2>
             <span className="time">
-              {timed ? `${clock(TIMED_SECONDS - run.seconds)} left` : clock(run.seconds)}
+              {timed ? `${clock(TIMED_SECONDS - seconds)} left` : clock(seconds)}
             </span>
           </div>
+          {now.tone === "bad" && !past && world.fixes.size === 0 && (
+            <p className="hint">Try turning on a fix.</p>
+          )}
           <Screen run={run} ghost={sim.ghost} cursor={cursor} />
-          <Topology run={run} playing={playing} />
+          <Topology run={run} playing={playing} past={past} />
           <div className="tape">
-            <input
-              type="range"
-              aria-label="Look back in time"
-              aria-valuetext={clock(
-                run.samples[cursor ?? samples - 1]?.second ?? run.seconds,
-              )}
-              min={0}
-              max={Math.max(0, samples - 1)}
-              value={cursor ?? Math.max(0, samples - 1)}
-              disabled={samples < 2}
-              onChange={(event) => {
-                setPlaying(false);
-                setCursor(Number(event.target.value));
-              }}
-            />
-            {!timed && cursor !== null && cursor < samples - 1 && (
+            <label className="look">
+              Look back
+              <input
+                type="range"
+                aria-label="Look back in time"
+                aria-valuetext={clock(sample?.second ?? run.seconds)}
+                min={0}
+                max={Math.max(0, samples - 1)}
+                value={Math.max(0, at)}
+                disabled={samples < 2}
+                onChange={(event) => {
+                  setPlaying(false);
+                  setCursor(Number(event.target.value));
+                }}
+              />
+            </label>
+            {!timed && past && (
               <button type="button" className="key-button" onClick={() => rewind(cursor)}>
                 Rewind to {clock(run.samples[cursor]?.second ?? 0)}
               </button>
@@ -363,7 +379,8 @@ export function App() {
           <p className="muted">
             Goal: p99 under {scenario.targets.p99} ms, fewer than{" "}
             {scenario.targets.budget.toLocaleString("en-US")} failed requests, at most $
-            {scenario.targets.cost}/hr.
+            {scenario.targets.cost}/hr. Top grade: at most{" "}
+            {scenario.targets.ace.toLocaleString("en-US")} failed.
           </p>
           <Fixes run={run} locked={run.over} onToggle={toggleFix} onDial={dial} />
           <div className="exports">
@@ -389,6 +406,12 @@ export function App() {
 
       {narrow && (
         <nav className="dock" aria-label="Quick controls">
+          {/* The headline again, for when it has scrolled away. */}
+          <p className={`dock-status tone-${now.tone}`} aria-hidden="true">
+            <span className="dot" />
+            <span>{now.text}</span>
+            {sample && <strong>{Math.round(served(sample) * 100)}% served</strong>}
+          </p>
           <Dock run={run} locked={run.over} onToggle={toggleFix} />
           {faultButton}
           {timed && playButton}

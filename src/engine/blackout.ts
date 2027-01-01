@@ -168,13 +168,19 @@ export class Blackout extends World {
     const depth = this.jobs.depth;
     return [
       { id: "client", health: "ok", load: 0, queue: 0, note: `${this.load} req/s` },
-      { id: "lb", health: "ok", load: 0, queue: 0, note: "2 zones" },
+      {
+        id: "lb",
+        health: "ok",
+        load: 0,
+        queue: 0,
+        note: this.dead ? "1 zone up" : "2 zones",
+      },
       {
         id: "az1",
         health: this.dead ? "off" : "ok",
         load: this.dead ? 0 : (this.busy[0] as number) / SLOTS,
         queue: 0,
-        note: this.dead ? "down" : "zone 1",
+        note: "zone 1",
       },
       {
         id: "az2",
@@ -192,7 +198,7 @@ export class Blackout extends World {
           ? `${this.jobs.deadLettered} set aside`
           : `${depth} waiting`,
       },
-      { id: "db", health: "ok", load: 0.3, queue: 0, note: "writes" },
+      { id: "db", health: "ok", load: 0, queue: 0, note: "writes" },
     ];
   }
 }

@@ -118,7 +118,11 @@ export class RetryStorm extends World {
         health: pool > 0.95 ? "bad" : pool > 0.7 || open ? "warn" : "ok",
         load: pool,
         queue: this.checkout.waiting,
-        note: open ? `breaker ${this.breaker.state}` : `${this.checkout.busy} busy`,
+        note: open
+          ? this.breaker.state === "open"
+            ? "breaker open"
+            : "probing"
+          : `${this.checkout.busy} busy`,
       },
       {
         id: "payment",

@@ -17,5 +17,6 @@ part is not sent to the host. Anything that does not parse as a valid run is ref
 ## Consequences
 
 - Nothing to run, pay for or leak. The site is static files.
-- Links grow with the number of actions, and very long runs cannot be shared.
+- Links grow with the number of actions. A run stops at ten minutes, and one with more
+  than 300 actions cannot be shared.
 - A link depends on the engine version (see ADR 001).

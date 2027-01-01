@@ -1,7 +1,7 @@
 // Client > CDN > catalog API > Redis > primary database.
 //
 // A catalog query costs the database about 120 ms. The two caches absorb almost all
-// traffic. The fault is a viral spike (twelve times the load, mostly on products nothing
+// traffic. The fault is a viral spike (eighteen times the load, mostly on products nothing
 // has cached) at the moment the cached copies expire, so hundreds of identical misses reach
 // the database together. Past its capacity the database slows, queries outlive the API's
 // timeout, their results are thrown away, the cache stays empty and the misses keep coming.
@@ -16,7 +16,7 @@ const API_WORKERS = 600;
 const API_TIMEOUT = 800 * MS;
 const DB_CAPACITY = 60;
 const DB_UNCAPPED = 2000;
-const SPIKE = 12;
+const SPIKE = 18;
 // During the spike most views are of products that just went viral: nothing cached them.
 const NEW_KEYS = 80;
 const NEW_SHARE = 0.6;
@@ -216,14 +216,14 @@ export class Stampede extends World {
         health: pressure > 1 ? "warn" : "ok",
         load: 0,
         queue: this.flights.size,
-        note: this.fixes.has("singleflight") ? "one fetch per key" : "8 s copies",
+        note: this.fixes.has("singleflight") ? "1 per key" : "8 s copies",
       },
       {
         id: "db",
         health: pressure > 1.2 ? "bad" : pressure > 0.8 ? "warn" : "ok",
         load: Math.min(1, pressure),
         queue: Math.max(this.db.waiting, this.db.busy - capacity, 0),
-        note: `${this.db.busy} queries${this.fixes.has("replica") ? ", replica" : ""}`,
+        note: `${this.db.busy} ${this.fixes.has("replica") ? "on 2 DBs" : "queries"}`,
       },
     ];
   }

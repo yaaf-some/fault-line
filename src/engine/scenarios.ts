@@ -34,8 +34,10 @@ export type Scenario = {
   number: string;
   name: string;
   fault: { button: string; armed: string; detail: string };
-  /** What the visitor saw, in one line, shown when a run ends. */
+  /** What the visitor saw, in one line, shown when a run is lost. */
   lesson: string;
+  /** The same for a run that meets every goal. */
+  win: string;
   /** Seconds after a timed run starts at which the fault begins and ends. */
   faultFrom: number;
   faultUntil: number | null;
@@ -45,7 +47,8 @@ export type Scenario = {
   edges: [string, string][];
   /** Hourly price of the design with no fix. */
   basePrice: number;
-  targets: { p99: number; budget: number; cost: number };
+  /** `ace`: at most this many failed requests for the top grade. */
+  targets: { p99: number; budget: number; cost: number; ace: number };
   build: (seed: number, load: number) => World;
 };
 
@@ -70,6 +73,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     },
     lesson:
       "The slowdown ended, but your own retries kept the system down. Engineers call this a metastable failure.",
+    win: "Retries did not pile up into more load, so the system came back when payments did.",
     faultFrom: 5,
     faultUntil: 25,
     load: load(100, 20, 200),
@@ -79,7 +83,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Backoff with jitter",
         does: "Waits a random, growing time before each retry.",
         costs: "Spreads retries out, but sends just as many.",
-        price: 0,
+        price: 1,
         dial: {
           label: "First wait",
           unit: "ms",
@@ -94,7 +98,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Retry budget",
         does: "At most 3 tries, and retries limited to a share of requests.",
         costs: "Some requests that one more try would have saved now fail.",
-        price: 0,
+        price: 1,
         dial: {
           label: "Retry share",
           unit: "%",
@@ -109,7 +113,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Circuit breaker",
         does: "Stops calling payments while most calls fail, then probes.",
         costs: "Fails requests at once while open, including some that would work.",
-        price: 0,
+        price: 2,
         dial: {
           label: "Opens at",
           unit: "% failed",
@@ -124,7 +128,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Strict timeout",
         does: "Gives up on a payment call sooner (600 ms without this).",
         costs: "Too short and healthy calls count as failed, and get retried.",
-        price: 0,
+        price: 1,
         dial: {
           label: "Give up after",
           unit: "ms",
@@ -139,7 +143,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Load shedding",
         does: "Caps calls in flight to payments and refuses the rest.",
         costs: "Refused requests are errors. A low cap refuses good traffic.",
-        price: 0,
+        price: 1,
         dial: { label: "Cap", unit: "calls", min: 2, max: 200, step: 1, value: 30 },
       },
     ],
@@ -155,7 +159,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       ["checkout", "payment"],
     ],
     basePrice: 14,
-    targets: { p99: 350, budget: 3600, cost: 18 },
+    targets: { p99: 350, budget: 3600, cost: 18, ace: 1850 },
     build: (seed, rps) => new RetryStorm(seed, rps),
   },
   stampede: {
@@ -166,10 +170,11 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       button: "Go viral",
       armed: "Viral spike",
       detail:
-        "Twelve times the traffic, mostly for new products, as cached copies expire.",
+        "Eighteen times the traffic, mostly for new products, as cached copies expire.",
     },
     lesson:
       "Hundreds of identical misses asked the database the same question at once. This is a cache stampede.",
+    win: "The database was not buried in queries it could never finish in time, so the caches filled again.",
     faultFrom: 5,
     faultUntil: 25,
     load: load(150, 20, 300),
@@ -179,21 +184,21 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Request coalescing",
         does: "One fetch per key; everyone else waits for its answer.",
         costs: "If that one fetch fails, everyone waiting on it fails.",
-        price: 0,
+        price: 1,
       },
       {
         id: "swr",
         name: "Serve stale, refresh behind",
         does: "Answers with the old copy while one request fetches a new one.",
         costs: "Visitors can see catalog data up to 30 s old.",
-        price: 0,
+        price: 2,
       },
       {
         id: "cap",
         name: "Connection cap",
         does: "Limits queries running at once, and drops those that waited too long.",
         costs: "Extra queries wait in line and can time out.",
-        price: 0,
+        price: 1,
         dial: {
           label: "Connections",
           unit: "",
@@ -225,7 +230,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       ["redis", "db"],
     ],
     basePrice: 14,
-    targets: { p99: 200, budget: 9000, cost: 30 },
+    targets: { p99: 200, budget: 9000, cost: 30, ace: 450 },
     build: (seed, rps) => new Stampede(seed, rps),
   },
   blackout: {
@@ -239,6 +244,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     },
     lesson:
       "Half the capacity left and broken jobs looped for ever, so healthy work starved behind them.",
+    win: "Broken jobs were set aside instead of looping, so the zone that was left kept up with real work.",
     faultFrom: 5,
     faultUntil: null,
     load: load(130, 40, 220),
@@ -248,7 +254,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Dead-letter queue",
         does: "Sets a job aside after it has failed a few times.",
         costs: "Someone has to look at what was set aside.",
-        price: 0,
+        price: 1,
         dial: { label: "Tries", unit: "", min: 1, max: 20, step: 1, value: 3 },
       },
       {
@@ -256,7 +262,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Backpressure limit",
         does: "Refuses new work while the queue is too long.",
         costs: "Refused requests are errors, but the accepted ones stay fast.",
-        price: 0,
+        price: 1,
         dial: {
           label: "Queue limit",
           unit: "jobs",
@@ -278,7 +284,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         name: "Connection drain",
         does: "Moves traffic and unfinished work off a dead zone in a second.",
         costs: "The zone that is left takes all of it at once, room or not.",
-        price: 0,
+        price: 1,
       },
     ],
     nodes: [
@@ -298,7 +304,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       ["queue", "db"],
     ],
     basePrice: 14,
-    targets: { p99: 300, budget: 3600, cost: 28 },
+    targets: { p99: 300, budget: 3600, cost: 28, ace: 2880 },
     build: (seed, rps) => new Blackout(seed, rps),
   },
 };

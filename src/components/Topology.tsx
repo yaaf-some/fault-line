@@ -67,7 +67,9 @@ function ends(plan: Layout, from: string, to: string) {
   return { x1: a.x + a.w, y1: a.y + a.h / 2, x2: b.x, y2: b.y + b.h / 2 };
 }
 
-export function Topology({ run, playing }: { run: Run; playing: boolean }) {
+type TopologyProps = { run: Run; playing: boolean; past: boolean };
+
+export function Topology({ run, playing, past }: TopologyProps) {
   const tall = useMedia(narrow);
   const calm = useMedia(still);
   const plan = layout(run, tall);
@@ -75,7 +77,8 @@ export function Topology({ run, playing }: { run: Run; playing: boolean }) {
   const names = new Map(run.scenario.nodes.map((n) => [n.id, n.name]));
 
   return (
-    <section aria-label="System diagram" className="topology">
+    <section aria-label="System diagram" className={past ? "topology past" : "topology"}>
+      {past && <p className="now">The diagram shows the system as it is now.</p>}
       <div className="stage">
         <svg viewBox={`0 0 ${plan.width} ${plan.height}`} aria-hidden="true">
           {run.scenario.edges.map(([from, to]) => (
@@ -135,6 +138,13 @@ export function Topology({ run, playing }: { run: Run; playing: boolean }) {
         </svg>
         {!calm && <Particles run={run} plan={plan} playing={playing} />}
       </div>
+      {!calm && (
+        <p className="flows" aria-hidden="true">
+          <span className="flow-ok">● call</span>
+          <span className="flow-retry">■ retry</span>
+          <span className="flow-fail">✕ failed</span>
+        </p>
+      )}
       <ul className="sr-only">
         {views.map((view) => (
           <li key={view.id}>

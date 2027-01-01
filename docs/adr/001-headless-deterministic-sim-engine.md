@@ -24,6 +24,7 @@ A run is a scenario, a mode, a seed and a list of actions stamped with their tic
 - Tests play thousands of simulated seconds and assert on the outcome, including that the
   browser and Node reach the same numbers.
 - Turning a fix on never changes who arrives or when, so comparisons are fair.
-- A change to the engine can change what an old link replays. `ENGINE_VERSION` is bumped
-  and old links are refused rather than replayed wrongly.
+- A change to the engine can change what an old link replays. `ENGINE_VERSION` has to be
+  bumped by hand with such a change, and links from another version are refused rather than
+  replayed wrongly.
 - The engine must stay cheap enough to run on the main thread of a phone.

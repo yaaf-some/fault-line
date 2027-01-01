@@ -61,6 +61,13 @@ export function percentile(values: number[], share: number): number | null {
   return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] as number;
 }
 
+/** The share of finished requests that were answered. Ones still in flight don't count. */
+export function served(s: Pick<Sample, "ok" | "failed" | "offered">): number {
+  const finished = s.ok + s.failed;
+  if (finished === 0) return s.offered ? 0 : 1;
+  return s.ok / finished;
+}
+
 export class Run {
   readonly scenario: Scenario;
   readonly world: World;
@@ -223,7 +230,7 @@ export class Run {
     const failed = graded.reduce((n, slice) => n + slice.failed, 0);
     const raw = percentile(latencies, 0.99);
     const p99 = raw === null ? null : raw / MS;
-    const { targets, fixes } = this.scenario;
+    const { targets } = this.scenario;
     const met = {
       // A fast answer to one request in twenty is not a fast service.
       p99: p99 !== null && p99 < targets.p99 && ok > failed,
@@ -231,12 +238,10 @@ export class Run {
       cost: this.cost <= targets.cost,
     };
     const count = [met.p99, met.budget, met.cost].filter(Boolean).length;
-    // The top grade also asks for a lean design: at least one slot left empty, because
-    // every moving part is one more thing that can page you.
-    const lean = this.world.fixes.size < fixes.length;
+    // The top grade asks for more than getting by: a design that fails far fewer requests.
     const grade: Grade =
       count === 3
-        ? lean && this.budgetLeft >= 0.2
+        ? this.world.failedTotal <= targets.ace
           ? "S"
           : "A"
         : count === 2 && (met.p99 || met.budget)

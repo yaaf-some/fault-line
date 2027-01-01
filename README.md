@@ -14,7 +14,8 @@ phone or a desktop, with nothing to install and no account.
        width="24%">
 </p>
 
-The pictures are retaken from the live site by every release.
+The pictures are taken from the live site by each release that passes its live test. The
+phone is Chromium emulating a Pixel 7.
 
 ## What you do
 
@@ -28,9 +29,10 @@ until it comes back.
 | Cache stampede | A viral spike lands as cached copies expire               | Request coalescing, stale-while-revalidate, connection cap, read replica          |
 | Zone blackout  | Half the workers vanish and malformed jobs loop           | Dead-letter queue, backpressure, auto-scaling, connection drain                   |
 
-Every fix costs something, and the page says what. The 60-second challenge grades you on
-latency, failed requests and cost, and leaving a slot empty is what earns the top grade.
-Copy a link to hand someone the exact run, or write it up as a decision record with
+Every fix has a running price and a downside, and the page says both. The 60-second
+challenge grades you on latency, failed requests and cost. Switching everything on keeps
+the system up and breaks the cost cap. The top grade asks for far fewer failures than the
+goal does, and no single switch gets there. Copy a link to hand someone the exact run, or write it up as a decision record with
 numbers measured against the same fault with no fixes.
 
 ## How it is built
@@ -40,8 +42,8 @@ pipeline checks, publishes, tests and rolls back](docs/architecture.svg)
 
 - A discrete-event simulation in TypeScript with no DOM in it. A seed and a list of actions
   always give the same run, so links replay and tests can assert on whole runs.
-- The tests play every combination of fixes on three seeds and fail the build if a scenario
-  stops being winnable, or stops being losable.
+- The tests play every combination of fixes, at the starting dial settings, on three seeds,
+  and fail the build if a scenario stops being winnable or losable.
 - React draws the result. The state of a shared run lives in the address; there is no server.
 - The build fails if the first visit grows past its weight budget.
 
