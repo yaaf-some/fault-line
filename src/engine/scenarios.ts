@@ -1,0 +1,306 @@
+// The three locked scenarios: what is on screen, which fixes can be snapped in, what they
+// cost, what they give up, and what counts as winning. The prices are invented.
+
+import { Blackout } from "./blackout";
+import { RetryStorm } from "./retry-storm";
+import { Stampede } from "./stampede";
+import type { World } from "./world";
+
+export type ScenarioId = "retry-storm" | "stampede" | "blackout";
+
+export type Dial = {
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+};
+
+export type Fix = {
+  id: string;
+  name: string;
+  does: string;
+  /** What it gives up. Every fix has a downside. */
+  costs: string;
+  price: number;
+  dial?: Dial;
+};
+
+export type Node = { id: string; name: string; col: number; row: number };
+
+export type Scenario = {
+  id: ScenarioId;
+  number: string;
+  name: string;
+  fault: { button: string; armed: string; detail: string };
+  /** What the visitor saw, in one line, shown when a run ends. */
+  lesson: string;
+  /** Seconds after a timed run starts at which the fault begins and ends. */
+  faultFrom: number;
+  faultUntil: number | null;
+  load: Dial;
+  fixes: Fix[];
+  nodes: Node[];
+  edges: [string, string][];
+  /** Hourly price of the design with no fix. */
+  basePrice: number;
+  targets: { p99: number; budget: number; cost: number };
+  build: (seed: number, load: number) => World;
+};
+
+const load = (value: number, min: number, max: number): Dial => ({
+  label: "Traffic",
+  unit: "req/s",
+  min,
+  max,
+  step: 5,
+  value,
+});
+
+export const SCENARIOS: Record<ScenarioId, Scenario> = {
+  "retry-storm": {
+    id: "retry-storm",
+    number: "01",
+    name: "Retry storm",
+    fault: {
+      button: "Slow payments",
+      armed: "Payments slow",
+      detail: "The payment service takes 900 ms instead of 80 ms.",
+    },
+    lesson:
+      "The slowdown ended, but your own retries kept the system down. Engineers call this a metastable failure.",
+    faultFrom: 5,
+    faultUntil: 25,
+    load: load(100, 20, 200),
+    fixes: [
+      {
+        id: "backoff",
+        name: "Backoff with jitter",
+        does: "Waits a random, growing time before each retry.",
+        costs: "Spreads retries out, but sends just as many.",
+        price: 0,
+        dial: {
+          label: "First wait",
+          unit: "ms",
+          min: 20,
+          max: 1000,
+          step: 10,
+          value: 200,
+        },
+      },
+      {
+        id: "budget",
+        name: "Retry budget",
+        does: "At most 3 tries, and retries limited to a share of requests.",
+        costs: "Some requests that one more try would have saved now fail.",
+        price: 0,
+        dial: {
+          label: "Retry share",
+          unit: "%",
+          min: 1,
+          max: 100,
+          step: 1,
+          value: 10,
+        },
+      },
+      {
+        id: "breaker",
+        name: "Circuit breaker",
+        does: "Stops calling payments while most calls fail, then probes.",
+        costs: "Fails requests at once while open, including some that would work.",
+        price: 0,
+        dial: {
+          label: "Opens at",
+          unit: "% failed",
+          min: 10,
+          max: 95,
+          step: 5,
+          value: 50,
+        },
+      },
+      {
+        id: "timeout",
+        name: "Strict timeout",
+        does: "Gives up on a payment call sooner (600 ms without this).",
+        costs: "Too short and healthy calls count as failed, and get retried.",
+        price: 0,
+        dial: {
+          label: "Give up after",
+          unit: "ms",
+          min: 60,
+          max: 1500,
+          step: 10,
+          value: 300,
+        },
+      },
+      {
+        id: "shed",
+        name: "Load shedding",
+        does: "Caps calls in flight to payments and refuses the rest.",
+        costs: "Refused requests are errors. A low cap refuses good traffic.",
+        price: 0,
+        dial: { label: "Cap", unit: "calls", min: 2, max: 200, step: 1, value: 30 },
+      },
+    ],
+    nodes: [
+      { id: "client", name: "Client", col: 0, row: 1 },
+      { id: "gateway", name: "API gateway", col: 1, row: 1 },
+      { id: "checkout", name: "Checkout", col: 2, row: 1 },
+      { id: "payment", name: "Payments", col: 3, row: 1 },
+    ],
+    edges: [
+      ["client", "gateway"],
+      ["gateway", "checkout"],
+      ["checkout", "payment"],
+    ],
+    basePrice: 14,
+    targets: { p99: 350, budget: 3600, cost: 18 },
+    build: (seed, rps) => new RetryStorm(seed, rps),
+  },
+  stampede: {
+    id: "stampede",
+    number: "02",
+    name: "Cache stampede",
+    fault: {
+      button: "Go viral",
+      armed: "Viral spike",
+      detail:
+        "Twelve times the traffic, mostly for new products, as cached copies expire.",
+    },
+    lesson:
+      "Hundreds of identical misses asked the database the same question at once. This is a cache stampede.",
+    faultFrom: 5,
+    faultUntil: 25,
+    load: load(150, 20, 300),
+    fixes: [
+      {
+        id: "singleflight",
+        name: "Request coalescing",
+        does: "One fetch per key; everyone else waits for its answer.",
+        costs: "If that one fetch fails, everyone waiting on it fails.",
+        price: 0,
+      },
+      {
+        id: "swr",
+        name: "Serve stale, refresh behind",
+        does: "Answers with the old copy while one request fetches a new one.",
+        costs: "Visitors can see catalog data up to 30 s old.",
+        price: 0,
+      },
+      {
+        id: "cap",
+        name: "Connection cap",
+        does: "Limits queries running at once, and drops those that waited too long.",
+        costs: "Extra queries wait in line and can time out.",
+        price: 0,
+        dial: {
+          label: "Connections",
+          unit: "",
+          min: 5,
+          max: 300,
+          step: 5,
+          value: 50,
+        },
+      },
+      {
+        id: "replica",
+        name: "Read replica",
+        does: "Doubles what the database can do at once.",
+        costs: "Adds $14 an hour, and reads can lag behind writes.",
+        price: 14,
+      },
+    ],
+    nodes: [
+      { id: "client", name: "Client", col: 0, row: 1 },
+      { id: "cdn", name: "CDN", col: 1, row: 1 },
+      { id: "api", name: "Catalog API", col: 2, row: 1 },
+      { id: "redis", name: "Redis", col: 3, row: 1 },
+      { id: "db", name: "Database", col: 4, row: 1 },
+    ],
+    edges: [
+      ["client", "cdn"],
+      ["cdn", "api"],
+      ["api", "redis"],
+      ["redis", "db"],
+    ],
+    basePrice: 14,
+    targets: { p99: 200, budget: 9000, cost: 30 },
+    build: (seed, rps) => new Stampede(seed, rps),
+  },
+  blackout: {
+    id: "blackout",
+    number: "03",
+    name: "Zone blackout",
+    fault: {
+      button: "Kill zone 1",
+      armed: "Zone 1 down",
+      detail: "Half the workers vanish and malformed jobs start arriving.",
+    },
+    lesson:
+      "Half the capacity left and broken jobs looped for ever, so healthy work starved behind them.",
+    faultFrom: 5,
+    faultUntil: null,
+    load: load(130, 40, 220),
+    fixes: [
+      {
+        id: "dlq",
+        name: "Dead-letter queue",
+        does: "Sets a job aside after it has failed a few times.",
+        costs: "Someone has to look at what was set aside.",
+        price: 0,
+        dial: { label: "Tries", unit: "", min: 1, max: 20, step: 1, value: 3 },
+      },
+      {
+        id: "backpressure",
+        name: "Backpressure limit",
+        does: "Refuses new work while the queue is too long.",
+        costs: "Refused requests are errors, but the accepted ones stay fast.",
+        price: 0,
+        dial: {
+          label: "Queue limit",
+          unit: "jobs",
+          min: 5,
+          max: 500,
+          step: 5,
+          value: 15,
+        },
+      },
+      {
+        id: "autoscale",
+        name: "Auto-scale buffer",
+        does: "Adds 6 worker slots in zone 2.",
+        costs: "Adds $12 an hour and takes 15 s to warm up.",
+        price: 12,
+      },
+      {
+        id: "drain",
+        name: "Connection drain",
+        does: "Moves traffic and unfinished work off a dead zone in a second.",
+        costs: "The zone that is left takes all of it at once, room or not.",
+        price: 0,
+      },
+    ],
+    nodes: [
+      { id: "client", name: "Client", col: 0, row: 1 },
+      { id: "lb", name: "Balancer", col: 1, row: 1 },
+      { id: "az1", name: "Workers AZ-1", col: 2, row: 0 },
+      { id: "az2", name: "Workers AZ-2", col: 2, row: 2 },
+      { id: "queue", name: "Job queue", col: 3, row: 1 },
+      { id: "db", name: "Database", col: 4, row: 1 },
+    ],
+    edges: [
+      ["client", "lb"],
+      ["lb", "az1"],
+      ["lb", "az2"],
+      ["az1", "queue"],
+      ["az2", "queue"],
+      ["queue", "db"],
+    ],
+    basePrice: 14,
+    targets: { p99: 300, budget: 3600, cost: 28 },
+    build: (seed, rps) => new Blackout(seed, rps),
+  },
+};
+
+export const SCENARIO_IDS = Object.keys(SCENARIOS) as ScenarioId[];
