@@ -301,7 +301,7 @@ function narrate() {
 // ---- the machine's shape: one zigzag track, measured along its length ----
 let track = [], total = 0, R = 11, geo = "";
 function shape() {
-  const key = `${W}x${H}`; if (key === geo) return; geo = key; balls.clear();
+  const key = `${W}x${H}`; if (key === geo) return; geo = key; const old = total;
   const wide = W > 720, L = wide ? Math.max(70, W / 2 - 440) : 46, Rt = wide ? Math.min(W - 110, W / 2 + 400) : W - 62;
   const top = 74, bottom = H - 128, rows = 4, step = (bottom - top) / rows, drop = Math.min(20, step * 0.34);
   track = [];
@@ -310,6 +310,7 @@ function shape() {
   const end = track[track.length - 1]; track.push([wide ? W / 2 - 110 : W * 0.37, end[1] + 12]);
   total = 0; for (let i = 1; i < track.length; i++) total += Math.hypot(track[i][0] - track[i - 1][0], track[i][1] - track[i - 1][1]);
   R = clamp(total / (sim.c.cap + 3) / 2, 8, Math.min(wide ? 23 : 17, step * 0.27));
+  if (old) for (const b of balls.values()) b.d *= total / old; // keep each marble in place when the scene resizes
 }
 function at(d) {
   if (d <= 0) return { x: track[0][0], y: track[0][1], s: 0 };
