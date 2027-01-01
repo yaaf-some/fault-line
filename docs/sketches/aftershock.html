@@ -330,7 +330,7 @@ function narrate() {
 // ---- paper geometry ----
 const wide = () => W > 760;
 const paperH = () => Math.round(H * (wide() ? 0.66 : 0.64));
-const upper = () => ({ a: 30, b: paperH() * 0.52 });
+const upper = () => ({ a: 46, b: paperH() * 0.52 }); // leaves room for the pen above the line
 const lower = () => ({ a: paperH() * 0.63, b: paperH() - 16 });
 // "view" slides from the live strip, where the pen stands still, to the whole run on one sheet.
 function xOf(k) {
