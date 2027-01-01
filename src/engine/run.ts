@@ -7,7 +7,7 @@ import { MS, SECOND } from "./scheduler";
 import { SLICE, type World } from "./world";
 
 /** Changes when a change to the engine would alter the outcome of an old link. */
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 
 export const TICK = 100 * MS;
 export const TICKS_PER_SECOND = 10;
@@ -76,6 +76,8 @@ export class Run {
   tick = 0;
   private scripted: Action[];
   private next = 0;
+  /** Each tick's hourly price, added up: what the run is billed for. */
+  private spent = 0;
 
   constructor(
     readonly id: ScenarioId,
@@ -181,6 +183,7 @@ export class Run {
   step(ticks = 1): void {
     for (let i = 0; i < ticks && !this.over; i++) {
       this.due();
+      this.spent += this.cost;
       this.tick += 1;
       this.world.clock.advance(this.tick * TICK);
       if ((this.tick * TICK) % SLICE === 0) this.sample();
@@ -226,16 +229,18 @@ export class Run {
     const first = Math.floor(((TIMED_SECONDS - GRADED_SECONDS) * SECOND) / SLICE);
     const graded = this.world.slices.slice(first, (TIMED_SECONDS * SECOND) / SLICE);
     const latencies = graded.flatMap((slice) => slice.latencies);
-    const ok = latencies.length;
     const failed = graded.reduce((n, slice) => n + slice.failed, 0);
-    const raw = percentile(latencies, 0.99);
-    const p99 = raw === null ? null : raw / MS;
+    // A request that failed never answered, so it counts as slower than any that did.
+    const lost = new Array<number>(failed).fill(Number.POSITIVE_INFINITY);
+    const raw = percentile(latencies.concat(lost), 0.99);
+    const p99 = raw === null || raw === Number.POSITIVE_INFINITY ? null : raw / MS;
+    // The average over the run, so that a part cannot be unpaid by switching it off late.
+    const cost = this.tick ? Math.round((this.spent / this.tick) * 10) / 10 : this.cost;
     const { targets } = this.scenario;
     const met = {
-      // A fast answer to one request in twenty is not a fast service.
-      p99: p99 !== null && p99 < targets.p99 && ok > failed,
+      p99: p99 !== null && p99 < targets.p99,
       budget: this.world.failedTotal < targets.budget,
-      cost: this.cost <= targets.cost,
+      cost: cost <= targets.cost,
     };
     const count = [met.p99, met.budget, met.cost].filter(Boolean).length;
     // The top grade asks for more than getting by: a design that fails far fewer requests.
@@ -247,7 +252,7 @@ export class Run {
         : count === 2 && (met.p99 || met.budget)
           ? "C"
           : "F";
-    return { p99, failed: this.world.failedTotal, cost: this.cost, met, grade };
+    return { p99, failed: this.world.failedTotal, cost, met, grade };
   }
 }
 

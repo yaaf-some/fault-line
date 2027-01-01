@@ -131,33 +131,38 @@ export class Stampede extends World {
         this.refresh(key);
         return;
       }
-      if (!this.fixes.has("singleflight")) {
-        this.query(key, done);
-        return;
-      }
-      const waiting = this.flights.get(key);
-      if (waiting) {
-        waiting.push(done);
-        return;
-      }
-      const flight = [done];
-      this.flights.set(key, flight);
-      this.query(key, (ok) => {
-        this.flights.delete(key);
-        for (const waiter of flight) waiter(ok);
-      });
+      this.fetch(key, done);
+    });
+  }
+
+  /** Asks the database, once per key at a time when requests are coalesced. */
+  private fetch(key: number, done: (ok: boolean) => void): void {
+    if (!this.fixes.has("singleflight")) {
+      this.query(key, done);
+      return;
+    }
+    const waiting = this.flights.get(key);
+    if (waiting) {
+      waiting.push(done);
+      return;
+    }
+    const flight = [done];
+    this.flights.set(key, flight);
+    this.query(key, (ok) => {
+      this.flights.delete(key);
+      for (const waiter of flight) waiter(ok);
     });
   }
 
   /** Fetches a newer copy in the background, once per key at a time. */
   private refresh(key: number): void {
-    if (this.refreshing.has(key)) return;
+    if (this.refreshing.has(key) || this.flights.has(key)) return;
     if (this.redis.lookup(key, this.clock.now) === "fresh") {
       this.cdn.set(key, this.clock.now);
       return;
     }
     this.refreshing.add(key);
-    this.query(key, (ok) => {
+    this.fetch(key, (ok) => {
       this.refreshing.delete(key);
       if (ok) this.cdn.set(key, this.clock.now);
     });
