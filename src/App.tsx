@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy, DecisionRecord, ModelCard, Scorecard } from "./components/Dialogs";
 import { Dock, Fixes } from "./components/Fixes";
+import { RealOutage } from "./components/RealOutage";
 import { Screen } from "./components/Screen";
 import { Slider } from "./components/Slider";
 import { Topology, useMedia } from "./components/Topology";
@@ -13,6 +14,7 @@ import {
   TIMED_SECONDS,
 } from "./engine/run";
 import { type Fix, SCENARIO_IDS, SCENARIOS, type ScenarioId } from "./engine/scenarios";
+import { INCIDENTS } from "./incidents";
 import { restore, type Speed, useRun } from "./run/useRun";
 import { TAGLINE, TITLE } from "./title";
 import type { Instrument } from "./utils/audio";
@@ -375,6 +377,7 @@ export function App() {
           {run.tick >= LONGEST && (
             <p className="notice">This run is ten minutes long. Restart to carry on.</p>
           )}
+          <RealOutage key={run.id} incident={INCIDENTS[run.id]} />
         </div>
 
         <section className="slots" aria-labelledby="fixes-title">

@@ -480,6 +480,18 @@ input[type="range"] {
 .caveat strong {
   color: var(--ink);
 }
+.outage {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+.outage summary {
+  padding: 6px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.outage p + p {
+  margin-top: 8px;
+}
 .node .name {
   font-weight: 700;
 }
