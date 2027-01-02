@@ -4,7 +4,7 @@ name: ci
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -46,15 +46,32 @@ jobs:
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    concurrency:
+      group: agent-coordination-v1
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: write
+      issues: read
       pull-requests: write
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const path = process.env.GITHUB_WORKSPACE + '/.github/agent-coordination/referee.cjs';
+            // First installation only; thereafter fail closed if the trusted module is absent.
+            if (!require('node:fs').existsSync(path) && context.payload.pull_request.head.ref === 'chore/setup-agent-coordination') return;
+            const {run} = require(path);
+            await run({github, context, core, mode: 'gate', prNumber: context.payload.pull_request.number});
       # "sha" refuses the merge if the branch moved after these checks ran.
       - run: >-
           gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash
@@ -65,3 +82,6 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
       # A merge made with the workflow's own token starts no other workflow by itself.
       - run: gh workflow run release.yml --repo "$REPO" --ref main
+      - run: gh workflow run agent-coord.yml --repo "$REPO" --ref main -f merged_pr="$PR"
+        env:
+          PR: ${{ github.event.pull_request.number }}

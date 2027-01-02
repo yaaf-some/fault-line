@@ -1,0 +1,61 @@
+name: Agent task
+description: Single-PR task with an explicit scope reservation
+title: "[Agent] "
+labels:
+  - status:ready
+  - prio:p2
+body:
+  - type: markdown
+    attributes:
+      value:
+        Use a single deliverable. Do not assign overlapping file scopes in parallel. Claim and wait for the timestamped
+        lease before editing.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One clear single-PR deliverable.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Allowed File Scope
+      description:
+        One exact repository-relative file or directory/** per line. No Markdown bullets or other globs.
+        Do not overlap another active scope.
+      placeholder: "src/engine/**
+
+        tests/unit/engine.test.ts"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Observable checks for completion.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification Command(s)
+      description: Run applicable commands; report sandbox limitations honestly.
+      placeholder: "npm ci --ignore-scripts
+
+        npm run check
+
+        npm run build
+
+        node ci/check-size.mjs
+
+        npm run test:acceptance"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context / Prior Decisions
+      description: Link prior issues, PRs, and decisions.
+    validations:
+      required: false
