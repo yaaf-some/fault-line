@@ -259,6 +259,13 @@ function violations({ pr, s, issue, files, others, now }) {
       }
     return errs;
   }
+  // The owner asked that agents work from their own accounts, so that an agent's
+  // pull request is never signed as the repository owner.
+  const owner = pr.base?.repo?.owner?.id;
+  if (owner && pr.user?.id === owner)
+    errs.push(
+      "Agent pull requests need a non-owner account: connect the agent to one, claim again and reopen",
+    );
   if (
     (!l.branch && s?.boundBranch !== pr.head.ref) ||
     !l.issue ||
