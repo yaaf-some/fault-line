@@ -15,7 +15,7 @@ test("six real concurrent worktrees from one base, with no shared mutable checko
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "faultline-worktrees-"));
   const repo = path.join(tmp, "repo");
   const bin = path.join(tmp, "bin");
-  const origin = path.join(tmp, "origin.git");
+  const origin = path.join(tmp, "yaaf-some", "fault-line.git");
   const helpers = path.join(repo, "scripts");
   const coord = path.join(repo, ".github", "agent-coordination");
   const git = (args) => exec("git", ["-C", repo, ...args]);
@@ -41,6 +41,7 @@ test("six real concurrent worktrees from one base, with no shared mutable checko
       "-qm",
       "seed",
     ]);
+    await fs.mkdir(path.dirname(origin), { recursive: true });
     await exec("git", ["clone", "-q", "--bare", repo, origin]);
     await git(["remote", "add", "origin", origin]);
 
@@ -50,7 +51,7 @@ test("six real concurrent worktrees from one base, with no shared mutable checko
       gh,
       `#!/usr/bin/env node
 const args=process.argv.slice(2);
-if(args[0]==="repo"){console.log("yaaf-some/fault-line");process.exit(0);}
+if(args[0]==="api"&&args[1]==="repos/yaaf-some/fault-line"){console.log("yaaf-some/fault-line");process.exit(0);}
 if(args[1]==="user"){console.log(42);process.exit(0);}
 const n=Number(args[1].match(/issues\\/(\\d+)\\/comments/)[1]);
 const {makeLease,stateRecord}=require(process.cwd()+"/.github/agent-coordination/referee.cjs");
@@ -71,7 +72,13 @@ console.log(JSON.stringify([[{id:n,user:{login:"github-actions[bot]",type:"Bot"}
         `test-${n}`,
       ];
     });
-    await Promise.all(sessions.map((args) => exec(helper, args, { cwd: repo, env })));
+    // Promise.all rejects on the first failure while the remaining worktree
+    // processes are still writing. Wait for all children before cleanup.
+    const results = await Promise.allSettled(
+      sessions.map((args) => exec(helper, args, { cwd: repo, env })),
+    );
+    const failures = results.filter((r) => r.status === "rejected");
+    assert.equal(failures.length, 0, failures.map((r) => String(r.reason)).join("\n"));
     const { stdout } = await git(["worktree", "list", "--porcelain"]);
     assert.equal((stdout.match(/^branch refs\/heads\/agent\//gm) || []).length, 6);
     assert.equal(new Set(stdout.match(/^HEAD \w+/gm)).size, 1);
@@ -82,6 +89,6 @@ console.log(JSON.stringify([[{id:n,user:{login:"github-actions[bot]",type:"Bot"}
       /No matching confirmed active lease/,
     );
   } finally {
-    await fs.rm(tmp, { recursive: true, force: true });
+    await fs.rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
