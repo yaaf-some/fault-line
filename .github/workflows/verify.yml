@@ -23,6 +23,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm run check
+      - run: node --test .github/agent-coordination/*.test.cjs
 
   build:
     runs-on: ubuntu-24.04

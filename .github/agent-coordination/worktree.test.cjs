@@ -1,0 +1,87 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { execFile } = require("node:child_process");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { promisify } = require("node:util");
+const { test } = require("node:test");
+
+const exec = promisify(execFile);
+const root = path.resolve(__dirname, "../..");
+
+test("six real concurrent worktrees from one base, with no shared mutable checkout", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "faultline-worktrees-"));
+  const repo = path.join(tmp, "repo");
+  const bin = path.join(tmp, "bin");
+  const origin = path.join(tmp, "origin.git");
+  const helpers = path.join(repo, "scripts");
+  const coord = path.join(repo, ".github", "agent-coordination");
+  const git = (args) => exec("git", ["-C", repo, ...args]);
+  try {
+    await fs.mkdir(helpers, { recursive: true });
+    await fs.mkdir(coord, { recursive: true });
+    await fs.mkdir(bin, { recursive: true });
+    const helper = path.join(helpers, "agent-worktree.sh");
+    await fs.copyFile(path.join(root, "scripts", "agent-worktree.sh"), helper);
+    await fs.chmod(helper, 0o755);
+    await fs.copyFile(
+      path.join(__dirname, "referee.cjs"),
+      path.join(coord, "referee.cjs"),
+    );
+    await git(["init", "-q", "-b", "main"]);
+    await git(["add", "."]);
+    await git([
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.invalid",
+      "commit",
+      "-qm",
+      "seed",
+    ]);
+    await exec("git", ["clone", "-q", "--bare", repo, origin]);
+    await git(["remote", "add", "origin", origin]);
+
+    // Only GitHub metadata is mocked; actual worktree and fetch operations run in parallel.
+    const gh = path.join(bin, "gh");
+    await fs.writeFile(
+      gh,
+      `#!/usr/bin/env node
+const args=process.argv.slice(2);
+if(args[0]==="repo"){console.log("yaaf-some/fault-line");process.exit(0);}
+if(args[1]==="user"){console.log(42);process.exit(0);}
+const n=Number(args[1].match(/issues\\/(\\d+)\\/comments/)[1]);
+const {makeLease,stateRecord}=require(process.cwd()+"/.github/agent-coordination/referee.cjs");
+const session="20270102T100000Z-"+n.toString(16).padStart(12,"0");
+const s=makeLease({provider:n<=4?"codex":n===5?"claude":"gemini",session,actor:{id:42,login:"warband"},lease:"c"+(100+n),createdAt:new Date().toISOString(),paths:["src/engine/"+n+".ts"]});
+console.log(JSON.stringify([[{id:n,user:{login:"github-actions[bot]",type:"Bot"},body:stateRecord(s)}]]));
+`,
+      { mode: 0o755 },
+    );
+    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+    const sessions = Array.from({ length: 6 }, (_, i) => {
+      const n = i + 1;
+      return [
+        String(n),
+        n <= 4 ? "codex" : n === 5 ? "claude" : "gemini",
+        `20270102T100000Z-${n.toString(16).padStart(12, "0")}`,
+        `c${100 + n}`,
+        `test-${n}`,
+      ];
+    });
+    await Promise.all(sessions.map((args) => exec(helper, args, { cwd: repo, env })));
+    const { stdout } = await git(["worktree", "list", "--porcelain"]);
+    assert.equal((stdout.match(/^branch refs\/heads\/agent\//gm) || []).length, 6);
+    assert.equal(new Set(stdout.match(/^HEAD \w+/gm)).size, 1);
+    const bad = [...sessions[0]];
+    bad[3] = "c999";
+    await assert.rejects(
+      exec(helper, bad, { cwd: repo, env }),
+      /No matching confirmed active lease/,
+    );
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});
