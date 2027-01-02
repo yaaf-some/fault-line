@@ -1,5 +1,6 @@
 # Faultline — Behind the Window
-*Game design research, an original creative dossier and prototype handoff for Codex.*
+
+_Game design research, an original creative dossier and prototype handoff for Codex._
 
 > Owner's objective: turn a deterministic web incident simulator into a memorable original game for people with no systems-engineering background. Challenge the premise rather than merely adding story to a dashboard.
 
@@ -29,7 +30,7 @@ The real opportunity is to turn repeatable causality into a recurring decision w
 
 ![Papers Please Lucas Pope gameplay checkpoint screenshot](https://skillbox.ru/upload/setka_images/10135513102022_3ea678bf2b84d85a7199b05cae5ce65f6d08e648.jpg)
 
-*Visual reference: [Что такое геймдизайн  / Skillbox Media](https://skillbox.ru/media/gamedev/chto-takoe-geymdizayn/) — Papers Please Lucas Pope gameplay checkpoint screenshot. Reference only; not a game asset.*
+_Visual reference: [Что такое геймдизайн / Skillbox Media](https://skillbox.ru/media/gamedev/chto-takoe-geymdizayn/) — Papers Please Lucas Pope gameplay checkpoint screenshot. Reference only; not a game asset._
 
 **Observation from primary sources:** the player works a border checkpoint, comparing presented documents against rules that become more demanding. Acceptance or rejection is an immediate physical action; inspection errors prompt citations, while end-of-day finances connect performance to household obligations. The booth compresses an entire society into a handful of interactions. Pope's mobile-port diary explains how the original layout and object manipulation were adapted rather than simply scaled.
 
@@ -45,7 +46,7 @@ The real opportunity is to turn repeatable causality into a recurring decision w
 
 ![Dispatch AdHoc Studio dispatch screen gameplay screenshots](https://xboxwire.thesourcemediaassets.com/sites/2/2026/03/Shift_Gameplay_3_XboxWire-f870b1c4bdcbb7627b39-1900x1080.jpg)
 
-*Visual reference: [Dispatch Coming to Xbox Play Anywhere: Find Out More About This Unique, Beloved Adventure - Xbox Wire](https://news.xbox.com/en-us/2026/03/26/dispatch-xbox-partner-preview/) — Dispatch AdHoc Studio dispatch screen gameplay screenshots. Reference only; not a game asset.*
+_Visual reference: [Dispatch Coming to Xbox Play Anywhere: Find Out More About This Unique, Beloved Adventure - Xbox Wire](https://news.xbox.com/en-us/2026/03/26/dispatch-xbox-partner-preview/) — Dispatch AdHoc Studio dispatch screen gameplay screenshots. Reference only; not a game asset._
 
 **Observation from primary sources:** a superhero office comedy with character interactions and desk-based dispatch work. Assigning a person to an emergency weighs their suitability against other demands; outcomes and office relationships create a larger story beyond any single call. The studio's production notes describe a substantial writing and animation burden.
 
@@ -63,7 +64,7 @@ The real opportunity is to turn repeatable causality into a recurring decision w
 
 ![Not For Broadcast editing desk official gameplay screenshot](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1147550/ss_5375cf2cdde46ca9eabde8645fffbeeba7f0ec03.1920x1080.jpg?t=1733137855)
 
-*Visual reference: [Not For Broadcast on Steam](https://store.steampowered.com/app/1147550/Not_For_Broadcast/) — Not For Broadcast editing desk official gameplay screenshot. Reference only; not a game asset.*
+_Visual reference: [Not For Broadcast on Steam](https://store.steampowered.com/app/1147550/Not_For_Broadcast/) — Not For Broadcast editing desk official gameplay screenshot. Reference only; not a game asset._
 
 **Observation from primary sources:** the player sits at a commercial television editing booth, chooses live camera sources, deals with disruptive content and alters what people see. The work itself shifts the political context. The official launch trailer describes almost 43 hours of filmed material, a major warning for a small team.
 
@@ -80,7 +81,7 @@ The real opportunity is to turn repeatable causality into a recurring decision w
 
 ![Beholder game official apartment cross section gameplay screenshot](https://minireview.io/common/uploads/review/e7dff51f626adf01da6be0906205c45c.jpg)
 
-*Visual reference: [Beholder Review & User Ratings](https://minireview.io/adventure/beholder) — Beholder game official apartment cross section gameplay screenshot. Reference only; not a game asset.*
+_Visual reference: [Beholder Review & User Ratings](https://minireview.io/adventure/beholder) — Beholder game official apartment cross section gameplay screenshot. Reference only; not a game asset._
 
 **Observation from official developer/publisher descriptions:** as building manager, the player is responsible both for tenants and for surveillance under an authoritarian system. Inspecting rooms and collecting information can fulfill one obligation while violating another. It is an adjacent management game rather than a literal fixed desk.
 
@@ -95,7 +96,7 @@ The real opportunity is to turn repeatable causality into a recurring decision w
 
 ![No I'm Not a Human Trioskaz door visitor gameplay screenshot](https://www.oyungunlugu.com/uploads/images/news/no-im-not-a-human-og-1920-1080.jpg)
 
-*Visual reference: [Kapıyı çalan kim? No, I'm not a Human çıktı!](https://www.oyungunlugu.com/oyun-haberleri/kapiyi-calan-kim-no-im-not-a-human-cikti) — No I'm Not a Human Trioskaz door visitor gameplay screenshot. Reference only; not a game asset.*
+_Visual reference: [Kapıyı çalan kim? No, I'm not a Human çıktı!](https://www.oyungunlugu.com/oyun-haberleri/kapiyi-calan-kim-no-im-not-a-human-cikti) — No I'm Not a Human Trioskaz door visitor gameplay screenshot. Reference only; not a game asset._
 
 **Observation from developer and publisher material:** an enclosed domestic space with arrivals, scarce safety, uncertain identity and visitors with potentially conflicting motives. The developers' FAQ describes variation in visitor roles and arrival days. Admitting someone is a visible action whose ultimate consequence may remain uncertain.
 
@@ -112,7 +113,7 @@ The real opportunity is to turn repeatable causality into a recurring decision w
 
 ![Return of the Obra Dinn Lucas Pope book gameplay screenshot](https://www.nintendo.com/eu/media/images/06_screenshots/games_5/nintendo_switch_download_software_2/nswitchds_returnoftheobradinn/NSwitchDS_ReturnOfTheObraDinn_01.jpg)
 
-*Visual reference: [Return of the Obra Dinn | Nintendo Switch download software | Games | Nintendo UK](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-download-software/Return-of-the-Obra-Dinn-1633060.html) — Return of the Obra Dinn Lucas Pope book gameplay screenshot. Reference only; not a game asset.*
+_Visual reference: [Return of the Obra Dinn | Nintendo Switch download software | Games | Nintendo UK](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-download-software/Return-of-the-Obra-Dinn-1633060.html) — Return of the Obra Dinn Lucas Pope book gameplay screenshot. Reference only; not a game asset._
 
 **Observation from developer diaries:** the player investigates a vanished ship crew, reconstructing events from frozen moments and organizing evidence in a book. It is not a pure desk game, but its book and investigation offer a useful indirect comparison. Pope explicitly discusses the book as a way to organize a large amount of evidence in his 2019 devlog.
 
@@ -127,15 +128,15 @@ The real opportunity is to turn repeatable causality into a recurring decision w
 
 ## 3. What actually drives another shift?
 
-| Comparison | Early activity (representative, not exact timing) | Feedback in seconds | Source of difficult choices | Reason to continue |
-|---|---|---|---|---|
-| Papers, Please | Process the first entrants and rules | Approval/rejection, visible next entrant, citation | Duty, pay, mercy, family | New rules and recurring people reshape tomorrow |
-| Dispatch | Story setup, learn the work and colleagues | Selection; call outcome in dispatch mode | Person/skill mismatch, availability, loyalty | Characters and unresolved relationships |
-| Not For Broadcast | Learn the editing desk during a show | Monitor and output visibly change | Coherent show vs editorial choices; time pressure | Changes in broadcasts and society |
-| Beholder | Learn duties in an inhabited building | Search, information, tenant reactions | State obligations vs tenants and family | Relationships and accumulating consequences |
-| No, I'm Not a Human | Face arrivals and decide on access | Changed household and conversation | Uncertainty, safety, hospitality | Learn who returned and what changed |
-| Obra Dinn | Discover the first mystery evidence | A scene or clue now accessible | Evidence ambiguity, inference, patience | Resolve a compelling mystery |
-| Faultline today | Follow a request, see overload and act | Immediate simulation feedback | Mainly a technical choice | A baseline comparison; next scenario if curious |
+| Comparison          | Early activity (representative, not exact timing) | Feedback in seconds                                | Source of difficult choices                       | Reason to continue                              |
+| ------------------- | ------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| Papers, Please      | Process the first entrants and rules              | Approval/rejection, visible next entrant, citation | Duty, pay, mercy, family                          | New rules and recurring people reshape tomorrow |
+| Dispatch            | Story setup, learn the work and colleagues        | Selection; call outcome in dispatch mode           | Person/skill mismatch, availability, loyalty      | Characters and unresolved relationships         |
+| Not For Broadcast   | Learn the editing desk during a show              | Monitor and output visibly change                  | Coherent show vs editorial choices; time pressure | Changes in broadcasts and society               |
+| Beholder            | Learn duties in an inhabited building             | Search, information, tenant reactions              | State obligations vs tenants and family           | Relationships and accumulating consequences     |
+| No, I'm Not a Human | Face arrivals and decide on access                | Changed household and conversation                 | Uncertainty, safety, hospitality                  | Learn who returned and what changed             |
+| Obra Dinn           | Discover the first mystery evidence               | A scene or clue now accessible                     | Evidence ambiguity, inference, patience           | Resolve a compelling mystery                    |
+| Faultline today     | Follow a request, see overload and act            | Immediate simulation feedback                      | Mainly a technical choice                         | A baseline comparison; next scenario if curious |
 
 **Cross-game lessons (hypotheses, not measured causal findings)**
 
@@ -148,24 +149,24 @@ The real opportunity is to turn repeatable causality into a recurring decision w
 
 The sources establish observable mechanics and development trade-offs. They do not establish why particular players love the games; sales, testimonials and positive reviews are not causal evidence. The playtest below is designed to test the specific hypotheses for Faultline.
 
-
 ## 4. Three original directions for Faultline
 
 These are working concepts, not adaptations of any of the games above. Each would have a different creative identity and reason to exist.
 
 ### I. Common Hours — recommended in the initial study
 
-*Everyone is waiting for something.*
+_Everyone is waiting for something._
 
 ![industrial coastal town small shops at twilight](https://cdn.mytravelnotes.co.kr/images/codex/tongyeong-july-night-harbor-20260703-04.webp)
 
-*Visual reference: [Best of Tongyeong in July: Dongpirang & Gangguan Night View | 여행다이어리](https://www.mytravelnotes.co.kr/en/tongyeong-july-dongpirang-gangguan-night-course) — industrial coastal town small shops at twilight. Reference only; not a game asset.*
+_Visual reference: [Best of Tongyeong in July: Dongpirang & Gangguan Night View | 여행다이어리](https://www.mytravelnotes.co.kr/en/tongyeong-july-dongpirang-gangguan-night-course) — industrial coastal town small shops at twilight. Reference only; not a game asset._
 
 You operate the shared digital infrastructure of a declining industrial town whose independent businesses increasingly depend on one network. Through your terminal, you encounter ordinary people going about their lives. When the system begins to fail, you decide how it fails and whom you disappoint.
 
 **Recurring decision:** Keep accepting everybody's requests, or restrict service to prevent a wider collapse.
 
 **Two defensible outcomes:**
+
 - Preserve access for as long as possible, accepting the risk of a prolonged outage.
 - Refuse some requests early, improving the prospect of recovery but turning people away.
 
@@ -175,17 +176,18 @@ You operate the shared digital infrastructure of a declining industrial town who
 
 ### II. Faultline: Witness
 
-*Every failure leaves a trail.*
+_Every failure leaves a trail._
 
 ![investigation desk case files analog terminal](https://redoxxstudio.com/images/feature_truth.png)
 
-*Visual reference: [ECHOES: Interactive Crime Thriller — Redoxx Studio](https://redoxxstudio.com/) — investigation desk case files analog terminal. Reference only; not a game asset.*
+_Visual reference: [ECHOES: Interactive Crime Thriller — Redoxx Studio](https://redoxxstudio.com/) — investigation desk case files analog terminal. Reference only; not a game asset._
 
 You investigate unexplained service failures for an independent reliability commission. Different organisations provide incomplete, sometimes contradictory accounts. Your instrument lets you reconstruct what happened and run alternative histories.
 
 **Recurring decision:** Commit to a conclusion based on current evidence, or spend limited investigative resources testing an alternative explanation.
 
 **Two defensible outcomes:**
+
 - Issue a timely finding that permits recovery work to proceed, acknowledging uncertainty.
 - Delay your finding to obtain stronger evidence, potentially preventing an incorrect intervention.
 
@@ -195,17 +197,18 @@ You investigate unexplained service failures for an independent reliability comm
 
 ### III. The Maintenance Window
 
-*Tomorrow is built tonight.*
+_Tomorrow is built tonight._
 
 ![retro industrial maintenance control room](https://hips.hearstapps.com/hmg-prod/images/gettyimages-524857464-master-1526303847.jpg)
 
-*Visual reference: [12 Really Cool Retro Control Rooms](https://www.popularmechanics.com/technology/design/g20681640/control-rooms/) — retro industrial maintenance control room. Reference only; not a game asset.*
+_Visual reference: [12 Really Cool Retro Control Rooms](https://www.popularmechanics.com/technology/design/g20681640/control-rooms/) — retro industrial maintenance control room. Reference only; not a game asset._
 
 You prepare a network before it opens each morning. Your maintenance budget is limited; every upgrade represents something else left vulnerable. Once the network opens, you observe how your preparations withstand the day's unexpected demands.
 
 **Recurring decision:** Spend your scarce resources on preventing a particular failure or conserve them for future maintenance.
 
 **Two defensible outcomes:**
+
 - Invest in resilience, reducing particular risks while exhausting reserves.
 - Preserve reserves, accepting greater exposure to failures during the coming shift.
 
@@ -219,11 +222,11 @@ These images are atmospheric references, not final Faultline artwork. The produc
 
 Subjective pre-playtest design assessment (scores out of five):
 
-| Direction | Existing engine fit | Emotional potential | Distinctive premise | Small-team feasibility |
-|---|---:|---:|---:|---:|
-| Common Hours | 5 | 5 | 4 | 4 |
-| Witness | 3 | 4 | 5 | 3 |
-| Maintenance Window | 5 | 3 | 3 | 4 |
+| Direction          | Existing engine fit | Emotional potential | Distinctive premise | Small-team feasibility |
+| ------------------ | ------------------: | ------------------: | ------------------: | ---------------------: |
+| Common Hours       |                   5 |                   5 |                   4 |                      4 |
+| Witness            |                   3 |                   4 |                   5 |                      3 |
+| Maintenance Window |                   5 |                   3 |                   3 |                      4 |
 
 ![Original design diagram: directions](diagrams/directions.svg)
 
@@ -255,15 +258,15 @@ Abandon the appearance of a conventional monitoring dashboard. Instead, imagine 
 
 ![vintage railway signal box interior](https://www.steve-banks.org/images/historical/banbury_station_and_loco_shed/banbury_signal_boxes/sig_ban_s_int2_600_400_72.jpg)
 
-*Visual reference: [Banbury signal boxes - Steve Banks](https://www.steve-banks.org/prototype-and-traffic/238-banbury-signal-boxes) — vintage railway signal box interior. Reference only; not a game asset.*
+_Visual reference: [Banbury signal boxes - Steve Banks](https://www.steve-banks.org/prototype-and-traffic/238-banbury-signal-boxes) — vintage railway signal box interior. Reference only; not a game asset._
 
 ![railway dispatch control panel track diagram](https://images.squarespace-cdn.com/content/v1/62c5c63fb6671e2226ec8746/1657131378048-1CN9CJDQCLGZNJ3I1LUN/Dispatch%2BDesk%2B1%2BRev.jpg?format=2500w)
 
-*Visual reference: [Dispatch Control Systems — Innovative Operations Technology](https://www.iopertech.com/control-systems) — railway dispatch control panel track diagram. Reference only; not a game asset.*
+_Visual reference: [Dispatch Control Systems — Innovative Operations Technology](https://www.iopertech.com/control-systems) — railway dispatch control panel track diagram. Reference only; not a game asset._
 
 ![small industrial harbor town market dusk](https://cdn.mytravelnotes.co.kr/images/codex/tongyeong-july-night-harbor-20260703-04.webp)
 
-*Visual reference: [Best of Tongyeong in July: Dongpirang & Gangguan Night View | 여행다이어리](https://www.mytravelnotes.co.kr/en/tongyeong-july-dongpirang-gangguan-night-course) — small industrial harbor town market dusk. Reference only; not a game asset.*
+_Visual reference: [Best of Tongyeong in July: Dongpirang & Gangguan Night View | 여행다이어리](https://www.mytravelnotes.co.kr/en/tongyeong-july-dongpirang-gangguan-night-course) — small industrial harbor town market dusk. Reference only; not a game asset._
 
 The essential qualities:
 
@@ -331,10 +334,10 @@ No suggestion of which fix is correct.
 
 Checkout is running out of room.
 
-| Limit repeat attempts | Refuse excess work |
-|---|---|
+| Limit repeat attempts                                                | Refuse excess work                                          |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Let new payments continue arriving, but stop most repeated attempts. | Limit the number of payments checkout is trying to process. |
-| Some transactions that might have succeeded later will fail. | Some customers will be refused immediately. |
+| Some transactions that might have succeeded later will fail.         | Some customers will be refused immediately.                 |
 
 A player selects and applies either instrument directly at the relevant node. These are the existing retry budget and load shedding mechanics, presented in ordinary language. Technical terms can appear in smaller detail labels for interested players.
 
@@ -351,6 +354,7 @@ The payment service returns to normal speed. A recovery indicator illuminates. Y
 This is the dramatic centre of the shift, because the simulator produces a contradiction the player can see.
 
 The player can:
+
 - Observe the backlog drain.
 - Inspect their original transaction.
 - Maintain or change their intervention.
@@ -397,45 +401,45 @@ Faultline should adopt the same principle.
 
 ![Original design diagram: layouts](diagrams/layouts.svg)
 
-| Desktop | Portrait phone |
-|---|---|
-| Persistent correspondence. | Latest meaningful message at the top. |
-| Horizontal live architecture. | Vertical live architecture. |
-| Inspect multiple items. | Tap a node for details. |
+| Desktop                                       | Portrait phone                         |
+| --------------------------------------------- | -------------------------------------- |
+| Persistent correspondence.                    | Latest meaningful message at the top.  |
+| Horizontal live architecture.                 | Vertical live architecture.            |
+| Inspect multiple items.                       | Tap a node for details.                |
 | Click or drag instruments into curated slots. | Thumb-accessible instrument selection. |
 
 On iPhone, the player should never need to pinch to zoom, aim at tiny connection points or scroll a critical control out of view while an incident progresses. Pause should be available on both platforms. Pressure should arise from the simulation, not fighting the interface.
 
 ## 8. A short but ambitious campaign
 
-| Shift | Incident | What changes in the player's understanding |
-|---|---|---|
-| 1. Market Closing | Retry storm | Doing more work can make recovery harder |
-| 2. Listings Open | Cache stampede | Fresh information can come at too high a cost |
-| 3. The Empty Channel | Zone blackout | One part of a network can starve everything else |
-| 4. Busy Evening | Retry storm variant | Timing and restraint matter |
-| 5. Yesterday's Catalogue | Cache stampede variant | Returning an old answer can be better than returning none |
-| 6. Common Hours | Blackout variant | The decisions you made earlier shape what people expect of you |
+| Shift                    | Incident               | What changes in the player's understanding                     |
+| ------------------------ | ---------------------- | -------------------------------------------------------------- |
+| 1. Market Closing        | Retry storm            | Doing more work can make recovery harder                       |
+| 2. Listings Open         | Cache stampede         | Fresh information can come at too high a cost                  |
+| 3. The Empty Channel     | Zone blackout          | One part of a network can starve everything else               |
+| 4. Busy Evening          | Retry storm variant    | Timing and restraint matter                                    |
+| 5. Yesterday's Catalogue | Cache stampede variant | Returning an old answer can be better than returning none      |
+| 6. Common Hours          | Blackout variant       | The decisions you made earlier shape what people expect of you |
 
 Six shifts should be enough to test whether a compact narrative campaign has value. Target roughly 30–45 minutes for its first complete version rather than artificially expanding it. The last shift exercises everything learned, not five unfamiliar new controls.
 
 ## 9. What actually needs new engineering?
 
-| Mechanic | Implementation |
-|---|---|
-| Retry amplification | Existing engine |
-| Payment backlog and recovery | Existing engine |
-| Retry budget and load shedding | Existing engine |
-| Cache and blackout behaviour | Existing engine |
-| Seeded counterfactual replay | Existing engine |
-| New signal-desk presentation | Frontend |
-| Character messages and shift introductions | Scripted |
-| Conditional reactions to measured outcomes | Scripted + state |
-| Relationship continuity across shifts | Campaign state |
-| Exact individual request histories | Verify / extend telemetry |
-| Different treatment for different customer classes | New simulation |
-| Persistent infrastructure damage or investment | New simulation |
-| Multiple simultaneous interacting failure scenarios | New simulation |
+| Mechanic                                            | Implementation            |
+| --------------------------------------------------- | ------------------------- |
+| Retry amplification                                 | Existing engine           |
+| Payment backlog and recovery                        | Existing engine           |
+| Retry budget and load shedding                      | Existing engine           |
+| Cache and blackout behaviour                        | Existing engine           |
+| Seeded counterfactual replay                        | Existing engine           |
+| New signal-desk presentation                        | Frontend                  |
+| Character messages and shift introductions          | Scripted                  |
+| Conditional reactions to measured outcomes          | Scripted + state          |
+| Relationship continuity across shifts               | Campaign state            |
+| Exact individual request histories                  | Verify / extend telemetry |
+| Different treatment for different customer classes  | New simulation            |
+| Persistent infrastructure damage or investment      | New simulation            |
+| Multiple simultaneous interacting failure scenarios | New simulation            |
 
 The public implementation aggregates much of its traffic into flow counts and sampled outcomes. Verify the experimental board's individual tracing capability before extending it.
 
@@ -449,15 +453,15 @@ A few well-written characters whose reactions are conditional on real outcomes a
 
 **Objective:** Establish whether a non-engineer enjoys exercising responsibility over a running system. Not whether we can build beautiful dashboards.
 
-| Day | Work |
-|---|---|
-| 1 — Prove the choices | Run scripted strategies across seeds. Compare timing, failures and recovery for both mitigation instruments. Establish a credible trade-off before designing its presentation. |
-| 2 — Build the instrument | Adapt the experimental board into a small phone-first signal desk, keeping all moving traffic connected to real simulation telemetry. |
-| 3 — Make the first shift playable | Introduce the original cast, request-following, plain-language choices and readable immediate feedback. |
-| 4 — Build the aftermath | Add a shift receipt, same-seed counterfactual and conditional character messages. |
-| 5 — Give the player a tomorrow | Add a short second shift. Reuse the retry engine with a different seed and narrative context if integrating the cache-stampede board would jeopardise the prototype. |
-| 6 — Test and polish | Real iPhone testing, desktop keyboard interaction, deterministic replay tests, performance measurements and existing quality checks. |
-| 7 — Blind playtest | Observe people unfamiliar with systems engineering. Document behaviour and decide whether to continue, revise or abandon the concept. |
+| Day                               | Work                                                                                                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 — Prove the choices             | Run scripted strategies across seeds. Compare timing, failures and recovery for both mitigation instruments. Establish a credible trade-off before designing its presentation. |
+| 2 — Build the instrument          | Adapt the experimental board into a small phone-first signal desk, keeping all moving traffic connected to real simulation telemetry.                                          |
+| 3 — Make the first shift playable | Introduce the original cast, request-following, plain-language choices and readable immediate feedback.                                                                        |
+| 4 — Build the aftermath           | Add a shift receipt, same-seed counterfactual and conditional character messages.                                                                                              |
+| 5 — Give the player a tomorrow    | Add a short second shift. Reuse the retry engine with a different seed and narrative context if integrating the cache-stampede board would jeopardise the prototype.           |
+| 6 — Test and polish               | Real iPhone testing, desktop keyboard interaction, deterministic replay tests, performance measurements and existing quality checks.                                           |
+| 7 — Blind playtest                | Observe people unfamiliar with systems engineering. Document behaviour and decide whether to continue, revise or abandon the concept.                                          |
 
 No new renderer dependency is necessary to prove this. SVG, Canvas and React are already viable starting points. Keep the prototype isolated from the public production release.
 
@@ -465,16 +469,17 @@ No new renderer dependency is necessary to prove this. SVG, Canvas and React are
 
 Recruit 16 people without professional infrastructure or software-operations experience. Include people accustomed to indie narrative games and people who rarely play management games. Randomly assign eight to each of two versions.
 
-| Version A | Version B |
-|---|---|
-| Technical Incident Command board | Common Hours |
-| Same incident and seed | Same incident and seed |
-| Same available mitigations | Same available mitigations |
-| Technical context | Human context and shift continuity |
+| Version A                        | Version B                          |
+| -------------------------------- | ---------------------------------- |
+| Technical Incident Command board | Common Hours                       |
+| Same incident and seed           | Same incident and seed             |
+| Same available mitigations       | Same available mitigations         |
+| Technical context                | Human context and shift continuity |
 
 No explanation beyond asking them to open the game and play naturally.
 
 Measure:
+
 - Time until first independently chosen intervention.
 - Whether they recognise why the system stays broken after the initial slowdown ends.
 - Whether they understand at least one downside to their intervention.
@@ -488,11 +493,11 @@ Do not ask whether they learned about retry storms. Ask what happened, what they
 
 Proposed prototype acceptance criteria, not industry-standard benchmarks:
 
-| Metric | Target (Version B) |
-|---|---:|
-| Find a meaningful action within 90 seconds | 6/8 (75%) |
-| Explain an actual trade-off | 5/8 (62.5%) |
-| Voluntarily start the next shift | 6/8 (75%) |
+| Metric                                     | Target (Version B) |
+| ------------------------------------------ | -----------------: |
+| Find a meaningful action within 90 seconds |          6/8 (75%) |
+| Explain an actual trade-off                |        5/8 (62.5%) |
+| Voluntarily start the next shift           |          6/8 (75%) |
 
 ![Original design diagram: playtest](diagrams/playtest.svg)
 
@@ -506,7 +511,7 @@ If both modes prove insufficiently engaging, accept that the simulator may be be
 
 ### Initial study: final recommendation
 
-Faultline should not become *Papers, Please for DevOps*. That would be unnecessarily derivative.
+Faultline should not become _Papers, Please for DevOps_. That would be unnecessarily derivative.
 
 Its opportunity is a game about the **invisible systems that hold everyday life together**.
 
@@ -518,10 +523,9 @@ Keep the excellent engineering beneath the surface. Let curiosity, responsibilit
 
 **Make the system real, the people memorable, and the decisions difficult.**
 
-
 # Part II — The window is the game
 
-*Creative exploration: more exciting worlds governed by the same simulator.*
+_Creative exploration: more exciting worlds governed by the same simulator._
 
 **We don't have to make distributed systems visually interesting. We have to find an interesting world whose behaviour can be governed by distributed systems.**
 
@@ -533,11 +537,11 @@ We could use the simulator as the invisible physics of a fictional world.
 
 ![science fiction space station observation window ships traffic concept art](https://hdwallpaperim.com/wp-content/uploads/2017/08/22/423781-futuristic-space-planet-spaceship.jpg)
 
-*Visual reference: [futuristic, Space, Planet, Spaceship HD Wallpapers / Desktop and Mobile Images & Photos](https://hdwallpaperim.com/futuristic-space-planet-spaceship/) — science fiction space station observation window ships traffic concept art. Reference only; not a game asset.*
+_Visual reference: [futuristic, Space, Planet, Spaceship HD Wallpapers / Desktop and Mobile Images & Photos](https://hdwallpaperim.com/futuristic-space-planet-spaceship/) — science fiction space station observation window ships traffic concept art. Reference only; not a game asset._
 
 ![space station massive orbital ring gate ships concept art](https://pbs.twimg.com/media/G3SQd0VXwAAMp8j.jpg)
 
-*Visual reference: [ArseniXC (@ArsXC) on X](https://x.com/arsxc) — space station massive orbital ring gate ships concept art. Reference only; not a game asset.*
+_Visual reference: [ArseniXC (@ArsXC) on X](https://x.com/arsxc) — space station massive orbital ring gate ships concept art. Reference only; not a game asset._
 
 You operate a remote transit station connecting distant colonies. Beyond your window, ships are arriving, waiting for clearance and eventually crossing an enormous transit gate.
 
@@ -545,14 +549,14 @@ Tonight, something is wrong.
 
 Ships aren't receiving their authorisations. They keep requesting them. The resulting congestion threatens to bring the crossing to a standstill.
 
-| Existing simulator | Fictional representation |
-|---|---|
-| Checkout request | Crossing authorisation |
-| Payment service | Clearance station |
-| Retry storm | Repeated clearance signals |
-| Load shedding | Temporarily restrict new clearances |
-| Zone blackout | One relay station goes dark |
-| Cache stampede | Overloaded navigation information service |
+| Existing simulator | Fictional representation                  |
+| ------------------ | ----------------------------------------- |
+| Checkout request   | Crossing authorisation                    |
+| Payment service    | Clearance station                         |
+| Retry storm        | Repeated clearance signals                |
+| Load shedding      | Temporarily restrict new clearances       |
+| Zone blackout      | One relay station goes dark               |
+| Cache stampede     | Overloaded navigation information service |
 
 Instead of watching packets, you see ships illuminating their engines, forming stationary convoys, changing their navigation lights and communicating with your station.
 
@@ -562,11 +566,11 @@ Instead of watching packets, you see ships illuminating their engines, forming s
 
 ![underground industrial city panoramic concept art](https://www.grainsdsoleil.com/images/les-villes-souterraines-a-decouvrir-absolument.jpg)
 
-*Visual reference: [Les villes souterraines à découvrir absolument  - www.grainsdsoleil.com](https://www.grainsdsoleil.com/les-villes-souterraines-a-decouvrir-absolument) — underground industrial city panoramic concept art. Reference only; not a game asset.*
+_Visual reference: [Les villes souterraines à découvrir absolument - www.grainsdsoleil.com](https://www.grainsdsoleil.com/les-villes-souterraines-a-decouvrir-absolument) — underground industrial city panoramic concept art. Reference only; not a game asset._
 
 ![control room overlooking sprawling underground city](https://assets.st-note.com/production/uploads/images/261024398/picture_pc_e59da8481a314e22a0491bdb5b28ae72.png?width=1200)
 
-*Visual reference: [バックアップ重力波(政府編3-3:地下シェルター)｜Asuka](https://note.com/famous_mango6470/n/n20cb72f85525) — control room overlooking sprawling underground city. Reference only; not a game asset.*
+_Visual reference: [バックアップ重力波(政府編3-3:地下シェルター)｜Asuka](https://note.com/famous_mango6470/n/n20cb72f85525) — control room overlooking sprawling underground city. Reference only; not a game asset._
 
 You are stationed above an immense underground settlement, operating the coordination system that keeps its industrial machinery functioning.
 
@@ -584,11 +588,11 @@ The districts would initially be visual representations of simulator-derived con
 
 ![mysterious archive radio listening room retro science fiction](https://gnerdsec.com/assets/posts/images/NumbersStationMain.jpg)
 
-*Visual reference: [Someone Is Broadcasting a Numbers Station Through the Iran War || gNerdSEC Cybersecurity](https://www.gnerdsec.com/blog/numbers-station-iran-war-sigint-military/) — mysterious archive radio listening room retro science fiction. Reference only; not a game asset.*
+_Visual reference: [Someone Is Broadcasting a Numbers Station Through the Iran War || gNerdSEC Cybersecurity](https://www.gnerdsec.com/blog/numbers-station-iran-war-sigint-military/) — mysterious archive radio listening room retro science fiction. Reference only; not a game asset._
 
 ![dark analog radio observatory equipment archive](https://www.radioblvd.com/super%20pro/WMIsmall.jpg)
 
-*Visual reference: [The Incredible Hammarlund Super Pro](https://www.radioblvd.com/hammarlund_super_pro.htm) — dark analog radio observatory equipment archive. Reference only; not a game asset.*
+_Visual reference: [The Incredible Hammarlund Super Pro](https://www.radioblvd.com/hammarlund_super_pro.htm) — dark analog radio observatory equipment archive. Reference only; not a game asset._
 
 A mysterious institution receives transmissions from places that should not exist.
 
@@ -599,6 +603,7 @@ Some transmissions repeat. Others return corrupted information. Occasionally, se
 The simulator still determines congestion and failure, but the narrative presents those events as part of a growing mystery.
 
 The player gradually wonders:
+
 - Why do some messages keep returning?
 - What happens to the messages they reject?
 - Why is another operator apparently expecting the same failure?
@@ -612,11 +617,11 @@ Perhaps the most distinctive direction creatively, although it requires stronger
 
 ![night astronomical observatory control room windows](https://www.apollothirteen.com/media/optimized/articles/meerkat-mega-laser-hydroxyl-megamaser-8-billion-light-years-hero.webp)
 
-*Visual reference: [Humanity receives mysterious mega-laser from distant galaxy](https://www.apollothirteen.com/article/meerkat-snags-a-megalaser-8-billion-lightyears-away-the-signal-is-real-but-not-a-beacon/) — night astronomical observatory control room windows. Reference only; not a game asset.*
+_Visual reference: [Humanity receives mysterious mega-laser from distant galaxy](https://www.apollothirteen.com/article/meerkat-snags-a-megalaser-8-billion-lightyears-away-the-signal-is-real-but-not-a-beacon/) — night astronomical observatory control room windows. Reference only; not a game asset._
 
 ![telescope observatory cosmic sky control deck](https://watchthestars.co.uk/images/blog/comet-maps-atacama.webp)
 
-*Visual reference: [Comet MAPS Is Diving Into the Sun This… | WatchTheStars](https://watchthestars.co.uk/blog/_posts/2026-04-comet-maps-sungrazer/) — telescope observatory cosmic sky control deck. Reference only; not a game asset.*
+_Visual reference: [Comet MAPS Is Diving Into the Sun This… | WatchTheStars](https://watchthestars.co.uk/blog/_posts/2026-04-comet-maps-sungrazer/) — telescope observatory cosmic sky control deck. Reference only; not a game asset._
 
 You maintain an isolated observation network during an extraordinarily rare astronomical phenomenon.
 
@@ -632,11 +637,11 @@ Your instruments respond to the simulator while the extraordinary phenomenon unf
 
 ![ancient monumental industrial machine interior science fiction](https://www.orionsarm.com/im_store/med_triangle%20interface.jpg)
 
-*Visual reference: [Orion's Arm - Encyclopedia Galactica - Transcension Machine](https://www.orionsarm.com/eg-article/47a538fc3b5fe) — ancient monumental industrial machine interior science fiction. Reference only; not a game asset.*
+_Visual reference: [Orion's Arm - Encyclopedia Galactica - Transcension Machine](https://www.orionsarm.com/eg-article/47a538fc3b5fe) — ancient monumental industrial machine interior science fiction. Reference only; not a game asset._
 
 ![incredible mechanical gears chambers concept art](https://www.renderhub.com/johny1981/hdri-cyberpunk-indoor-panoramas/hdri-cyberpunk-indoor-panoramas-02.jpg)
 
-*Visual reference: [HDRI Cyberpunk Indoor Panoramas - HDR Image by Johny1981](https://www.renderhub.com/johny1981/hdri-cyberpunk-indoor-panoramas) — incredible mechanical gears chambers concept art. Reference only; not a game asset.*
+_Visual reference: [HDRI Cyberpunk Indoor Panoramas - HDR Image by Johny1981](https://www.renderhub.com/johny1981/hdri-cyberpunk-indoor-panoramas) — incredible mechanical gears chambers concept art. Reference only; not a game asset._
 
 You are the operator of an enormous, ancient machine whose original purpose has been forgotten.
 
@@ -652,13 +657,13 @@ Rather than visually representing computer services, we represent unfamiliar mac
 
 Subjective preliminary creative assessment:
 
-| Direction | Visual potential / 5 | Existing engine fit / 5 | Originality potential / 5 |
-|---|---:|---:|---:|
-| Night Crossing | 5 | 5 | 4 |
-| City Beneath | 5 | 4 | 3 |
-| Midnight Archive | 4 | 4 | 5 |
-| Last Observatory | 4 | 5 | 4 |
-| Living Machine | 5 | 4 | 5 |
+| Direction        | Visual potential / 5 | Existing engine fit / 5 | Originality potential / 5 |
+| ---------------- | -------------------: | ----------------------: | ------------------------: |
+| Night Crossing   |                    5 |                       5 |                         4 |
+| City Beneath     |                    5 |                       4 |                         3 |
+| Midnight Archive |                    4 |                       4 |                         5 |
+| Last Observatory |                    4 |                       5 |                         4 |
+| Living Machine   |                    5 |                       4 |                         5 |
 
 ![Original design diagram: worlds](diagrams/worlds.svg)
 
@@ -670,9 +675,10 @@ But there's something more fundamental to explore.
 
 ![science fiction bridge control workstation panoramic window](https://res.cloudinary.com/jerrick/image/upload/v1742573666/67dd906158290e001d940a9b.jpg)
 
-*Visual reference: [ | Futurism](https://vocal.media/futurism/leviathan-nexus-gigantic-ships-ys705mq) — science fiction bridge control workstation panoramic window. Reference only; not a game asset.*
+_Visual reference: [ | Futurism](https://vocal.media/futurism/leviathan-nexus-gigantic-ships-ys705mq) — science fiction bridge control workstation panoramic window. Reference only; not a game asset._
 
 Imagine the interface divided into two interconnected layers:
+
 - **The window:** A living, animated world in which you can see the consequences of your work.
 - **The workstation:** A small, tactile collection of instruments that lets you influence it.
 
@@ -690,7 +696,7 @@ Explore three original concept-art studies before committing to a setting or wri
 
 # Part III — Night Crossing: the pressure beyond the glass
 
-*Owner-proposed narrative direction, added January 2, 2027. This is the current creative candidate; no final plot, cast or implementation is approved.*
+_Owner-proposed narrative direction, added January 2, 2027. This is the current creative candidate; no final plot, cast or implementation is approved._
 
 ## 18. The growing fracture
 
@@ -709,6 +715,7 @@ The game begins with a routine shift. Crew members appear by name through commun
 The player forms attachments before being asked to make consequential choices. A captain who once helped may later ask for an exception. A ship whose account seems unreliable might carry people who genuinely need help. A trusted colleague may recommend a restriction for reasonable but incomplete reasons.
 
 Choices are not a binary good/evil meter:
+
 - Keep the crossing open and risk capacity exhaustion, or impose restrictions knowing legitimate travellers may be delayed or refused.
 - Trust a previously reliable crew's request, or demand independent corroboration and lose time.
 - Honour a promise to a particular person, or follow a consistent policy that protects the wider station.
@@ -719,18 +726,19 @@ Choices are not a binary good/evil meter:
 
 ### Four-act campaign hypothesis
 
-| Act | Through the window | At the desk | Narrative question |
-|---|---|---|---|
-| I — Routine | A handful of ships wait beside a beautiful transit gate. | Observe, learn to follow one clearance, manage a genuine retry storm. | Who is waiting? |
-| II — Unease | Convoys grow; familiar vessels return under different circumstances. | Diagnose cache or clearance pressure; weigh reliable information against speed. | Why is everyone arriving now? |
-| III — Fracture | The station feels squeezed between competing demands; one relay goes dark. | Preserve limited capacity; choose between defensible restrictions and openness. | Whose account can be trusted? |
-| IV — The crossing | A visibly strained station and waiting ships embody earlier promises and decisions. | Combine established techniques and decide what compromise to accept. | What did you save, and whom did you let down? |
+| Act               | Through the window                                                                  | At the desk                                                                     | Narrative question                            |
+| ----------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
+| I — Routine       | A handful of ships wait beside a beautiful transit gate.                            | Observe, learn to follow one clearance, manage a genuine retry storm.           | Who is waiting?                               |
+| II — Unease       | Convoys grow; familiar vessels return under different circumstances.                | Diagnose cache or clearance pressure; weigh reliable information against speed. | Why is everyone arriving now?                 |
+| III — Fracture    | The station feels squeezed between competing demands; one relay goes dark.          | Preserve limited capacity; choose between defensible restrictions and openness. | Whose account can be trusted?                 |
+| IV — The crossing | A visibly strained station and waiting ships embody earlier promises and decisions. | Combine established techniques and decide what compromise to accept.            | What did you save, and whom did you let down? |
 
 Exact setting, political causes, ship origins, final revelation, cast and endings remain open. Avoid writing the entire campaign before validating the live workstation loop. The intent is mounting tension and morally credible choices, not a cheap twist or an accusation mechanic based on appearance.
 
 ### The first slice for Night Crossing
 
 Adapt the Common Hours prototype test rather than discarding it:
+
 - The window shows a real arrival, wait, retry and clearance outcome as perceived by the player.
 - The first named ship creates a human commitment; follow one request through its delay, repetition and possible completion.
 - Introduce two real engine interventions in plain language, with measurable downsides.
@@ -742,10 +750,11 @@ Adapt the Common Hours prototype test rather than discarding it:
 
 No rewrite of the deterministic engine or production release is authorised by this dossier. Read issue #12 and AGENTS.md, verify branches and the latest experimental board locally, resolve the scoring caveats and trace fidelity, and prepare three original Night Crossing concept studies showing **the window and instruments together**. Select a single approach after owner review. Prototype the one retry-storm shift, prioritising trustworthy visual outcomes and portrait-phone operation. Add a second beat of authored tension only once the first loop works. Show the owner's story direction to the next design/implementation session before committing to interface or world design.
 
-
 ---
 
 ## Handoff notes
+
+[First-shift design, concept studies and engine evidence](night-crossing/README.md).
 
 [Open the styled HTML dossier](dossier.html) (download and open in a browser; GitHub does not render arbitrary HTML as a webpage). [Visual reference manifest](visual-references.json).
 
