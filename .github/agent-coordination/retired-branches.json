@@ -1,0 +1,62 @@
+[
+  {
+    "branch": "chore/setup-agent-coordination",
+    "pr": 13,
+    "sha": "06ee4e8e1ca90bef2a6720e7fc59bbb481f61abcd5945a4fd6b7f1e3d0376632"
+  },
+  {
+    "branch": "feat/mvp",
+    "pr": 7,
+    "sha": "b73a7059b4b9a3d2337bee89b6e7f28e87ce7abd8239e4f92781c670533abba0"
+  },
+  {
+    "branch": "feat/v1",
+    "pr": 6,
+    "sha": "a42ca02733d93faccf25ecb63b3cc4edf58b101fde1988670c4c2dbc2cc3bff5"
+  },
+  {
+    "branch": "feat/how-it-ships",
+    "pr": 1,
+    "sha": "a8a7ae0aad9d80b6d3dae6bb29c91348c5725b6c7893da2fa1f52a9096106fd4"
+  },
+  {
+    "branch": "feat/real-outages",
+    "pr": 9,
+    "sha": "a8ad54be5e78a7fd51e820049824bc8e52d91f74ac110f05572072898b2ead7e"
+  },
+  {
+    "branch": "fix/dark-nodes",
+    "pr": 8,
+    "sha": "d131b60b2e4ddd970843d21edbfe3e1fd80f3c7c45e3c057e6998b0abeafdf39"
+  },
+  {
+    "branch": "fix/slider",
+    "pr": 10,
+    "sha": "198d7cef4bbea5ff7c4eb7d12a6b5af03c6dc85cd481f20fe1dfa8b535804781"
+  },
+  {
+    "branch": "drill/rollback",
+    "pr": 4,
+    "sha": "dc40873e485e4c42fce28f976fce0301d7ece726d1e3f295dc96ee16b13e1aac"
+  },
+  {
+    "branch": "infra/rollback-proof",
+    "pr": 3,
+    "sha": "61ea8d2ed01522955442638f0bfe0923b88361cdaa34f339727706f1ecc7d43a"
+  },
+  {
+    "branch": "drill/failing-check",
+    "pr": 2,
+    "sha": "2d9f39e57367ee9b6a5a43e527549321476f1bec8dfce49d19c24bcbcfcf90fb"
+  },
+  {
+    "branch": "agent/codex/issue-14-20270102T122116Z-1d0bd79e139b-coord-smoke",
+    "pr": 18,
+    "sha": "f6f43b874f1007bf57689ee5230863206daa802c4de7796e6056df80e51a6bbb"
+  },
+  {
+    "branch": "agent/codex/issue-15-20270102T122116Z-c4b8b9d669b5-coord-smoke",
+    "pr": 19,
+    "sha": "7dff1406dcd79d1b7332dbc5300704997fdc01782ce0b92d3ae04bdaa5dce9a5"
+  }
+]

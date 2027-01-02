@@ -8,7 +8,13 @@ action=$1; shift
 issue=$1 provider=$2 session=$3 lease=${4:-}
 [[ "$issue" =~ ^[1-9][0-9]*$ && "$provider" =~ ^(codex|claude|copilot|gemini|opencode)$ && "$session" =~ ^[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$ ]] || { echo "Invalid issue, provider or session" >&2; exit 2; }
 root=$(git rev-parse --show-toplevel)
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+# Cloud sessions may have REST access but not GraphQL. Honor only the known
+# repository after verifying the local origin path (HTTPS, SSH, local proxy).
+origin=$(git -C "$root" remote get-url origin)
+[[ "$origin" =~ (^|[/:])yaaf-some/fault-line(\.git)?/?$ ]] || {
+  echo "Unexpected origin for Faultline: refusing to operate." >&2; exit 2;
+}
+repo=$(gh api repos/yaaf-some/fault-line --jq .full_name)
 [[ "$repo" == "yaaf-some/fault-line" ]] || { echo "Wrong repository: $repo" >&2; exit 2; }
 actor=$(gh api user --jq .id)
 endpoint="repos/$repo/issues/$issue/comments"

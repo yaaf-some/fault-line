@@ -85,3 +85,6 @@ jobs:
       - run: gh workflow run agent-coord.yml --repo "$REPO" --ref main -f merged_pr="$PR"
         env:
           PR: ${{ github.event.pull_request.number }}
+      - run: gh workflow run agent-branch-cleanup.yml --repo "$REPO" --ref main -f merged_pr="$PR"
+        env:
+          PR: ${{ github.event.pull_request.number }}
