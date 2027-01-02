@@ -48,6 +48,23 @@ for ((attempt = 0; ; attempt++)); do
   sleep 0.1
 done
 trap 'rmdir "$lock"' EXIT
+# Git itself scans the shared worktree registry during add/fetch; parallel
+# registration can expose partially written commondir files. Serialize only
+# this short metadata operation, not the agents' work. Portable mkdir lock
+# also works on macOS (no flock dependency). Fail closed after 60 seconds.
+common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)
+lock="$common/agent-worktree-create.lock"
+acquired=false
+for ((attempt=0; attempt<240; attempt++)); do
+  if mkdir "$lock" 2>/dev/null; then acquired=true; break; fi
+  sleep 0.25
+done
+[[ "$acquired" == true ]] || { echo "Worktree registry lock unavailable; verify no active creation before manual cleanup." >&2; exit 75; }
+trap 'rmdir "$lock"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+[[ ! -e "$target" ]] || { echo "Existing worktree, refusing to overwrite: $target" >&2; exit 1; }
+
 # Each session fetches into a private temporary ref: neither FETCH_HEAD nor a
 # shared checkout is the source of truth when several local agents start together.
 base_ref="refs/agent-bases/$session"
