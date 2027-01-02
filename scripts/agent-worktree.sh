@@ -7,7 +7,7 @@ if [[ $# -ne 5 ]]; then
 fi
 issue=$1 provider=$2 session=$3 lease=$4 slug=$5
 [[ "$issue" =~ ^[1-9][0-9]*$ &&
-   "$provider" =~ ^(codex|claude|copilot|gemini|opencode)$ &&
+   "$provider" =~ ^(codex|claude|copilot|gemini|antigravity|opencode)$ &&
    "$session" =~ ^[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$ &&
    "$lease" =~ ^[cp][0-9]+$ &&
    "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Invalid argument" >&2; exit 2; }
@@ -36,18 +36,23 @@ target_parent="$(dirname "$root")/.$(basename "$root").agent-worktrees"
 target="$target_parent/$session"
 [[ ! -e "$target" ]] || { echo "Existing worktree, refusing to overwrite: $target" >&2; exit 1; }
 mkdir -p "$target_parent"
-# Git cannot fetch safely while another worktree is half created: it reads every
-# worktree HEAD and dies with "bad object worktrees/<session>/HEAD". Take turns.
-# mkdir is atomic and, unlike flock, also exists on macOS.
-lock="$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)/agent-worktree.lock"
-for ((attempt = 0; ; attempt++)); do
-  mkdir "$lock" 2>/dev/null && break
-  ((attempt < 600)) || {
-    echo "Timed out waiting for $lock. If no other session is running, remove it." >&2; exit 1;
-  }
-  sleep 0.1
+# Git itself scans the shared worktree registry during add/fetch; parallel
+# registration can expose partially written commondir files. Serialize only
+# this short metadata operation, not the agents' work. Portable mkdir lock
+# also works on macOS (no flock dependency). Fail closed after 60 seconds.
+common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)
+lock="$common/agent-worktree.lock"
+acquired=false
+for ((attempt=0; attempt<240; attempt++)); do
+  if mkdir "$lock" 2>/dev/null; then acquired=true; break; fi
+  sleep 0.25
 done
+[[ "$acquired" == true ]] || { echo "Worktree registry lock unavailable; verify no active creation before manual cleanup." >&2; exit 75; }
 trap 'rmdir "$lock"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+[[ ! -e "$target" ]] || { echo "Existing worktree, refusing to overwrite: $target" >&2; exit 1; }
+
 # Each session fetches into a private temporary ref: neither FETCH_HEAD nor a
 # shared checkout is the source of truth when several local agents start together.
 base_ref="refs/agent-bases/$session"
