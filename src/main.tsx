@@ -1,4 +1,4 @@
-import { Component, type ReactNode, StrictMode } from "react";
+import { Component, lazy, type ReactNode, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
@@ -31,10 +31,19 @@ class Safety extends Component<{ children: ReactNode }, { broken: boolean }> {
 const root = document.getElementById("root");
 if (!root) throw new Error('index.html has no element with id "root"');
 
+const NightCrossing = lazy(() => import("./night-crossing/NightCrossing"));
+const prototype = new URLSearchParams(window.location.search).get("prototype");
+
 createRoot(root).render(
   <StrictMode>
     <Safety>
-      <App />
+      {prototype === "night-crossing" ? (
+        <Suspense fallback={<main className="fallback">Opening the crossing…</main>}>
+          <NightCrossing />
+        </Suspense>
+      ) : (
+        <App />
+      )}
     </Safety>
   </StrictMode>,
 );
