@@ -148,7 +148,7 @@ export default function NightCrossing() {
         </time>
       </header>
       <div className="nc-content">
-        <div className="nc-heading">
+        <div className="nc-heading" data-live={!done && (playing || tick > 0)}>
           <div>
             <p className="nc-label">First shift</p>
             <h1 id="nc-title" tabIndex={-1}>

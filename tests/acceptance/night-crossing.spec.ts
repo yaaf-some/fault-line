@@ -87,6 +87,8 @@ test("the neutral control fits a 320px viewport and offers the same policies", a
     "aria-pressed",
     "true",
   );
+  await page.getByRole("button", { name: /Keep relay open/ }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeInViewport();
   await page.clock.runFor(55_000);
   await expect(page.getByRole("heading", { name: "Shift receipt" })).toBeVisible();
   await expect(page.getByRole("row", { name: /Resubmission Cleared/ })).toBeVisible();

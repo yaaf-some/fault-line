@@ -612,6 +612,14 @@
     margin-bottom: 12px;
   }
 
+  .nc-heading[data-live="true"] {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    padding-block: 7px;
+    background: var(--nc-page);
+  }
+
   .nc-heading .nc-button {
     white-space: nowrap;
     padding-inline: 9px;
