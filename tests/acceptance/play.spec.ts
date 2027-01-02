@@ -125,7 +125,7 @@ test("a copied link brings back the same run", async ({ page, context }) => {
   await button(page, "Pause").click();
   await fix(page, "Load shedding").click();
   await button(page, "Copy link to this run").click();
-  await expect(page).toHaveURL(/#v=1&/);
+  await expect(page).toHaveURL(/#v=2&/);
 
   const other = await context.newPage();
   await other.goto(page.url());
@@ -137,7 +137,7 @@ test("a copied link brings back the same run", async ({ page, context }) => {
 });
 
 test("a broken link says so and starts a fresh run", async ({ page }) => {
-  await page.goto("./#v=1&s=nothing");
+  await page.goto("./#v=2&s=nothing");
   await expect(page.getByRole("alert")).toContainText("could not be read");
   await expect(status(page)).toBeVisible();
 });
