@@ -61,6 +61,26 @@ console.log(JSON.stringify([[{id:n,user:{login:"github-actions[bot]",type:"Bot"}
 `,
       { mode: 0o755 },
     );
+    // A git wrapper that holds each fetch and worktree step open and records any
+    // overlap, so the race fails every time instead of now and then.
+    const realGit = (await exec("sh", ["-c", "command -v git"])).stdout.trim();
+    const busy = path.join(tmp, "busy");
+    const overlap = path.join(tmp, "overlap");
+    await fs.writeFile(
+      path.join(bin, "git"),
+      `#!/bin/sh
+case " $* " in
+  *" fetch "*|*" worktree add "*)
+    if mkdir "${busy}" 2>/dev/null; then owner=1; else owner=; : > "${overlap}"; fi
+    sleep 0.2
+    "${realGit}" "$@"; code=$?
+    [ -z "$owner" ] || rmdir "${busy}"
+    exit $code ;;
+esac
+exec "${realGit}" "$@"
+`,
+      { mode: 0o755 },
+    );
     const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
     const sessions = Array.from({ length: 6 }, (_, i) => {
       const n = i + 1;
@@ -78,6 +98,11 @@ console.log(JSON.stringify([[{id:n,user:{login:"github-actions[bot]",type:"Bot"}
       sessions.map((args) => exec(helper, args, { cwd: repo, env })),
     );
     const failures = results.filter((r) => r.status === "rejected");
+    await assert.rejects(
+      fs.access(overlap),
+      { code: "ENOENT" },
+      "sessions ran git fetch or worktree add together; keep both under the lock in scripts/agent-worktree.sh",
+    );
     assert.equal(failures.length, 0, failures.map((r) => String(r.reason)).join("\n"));
     const { stdout } = await git(["worktree", "list", "--porcelain"]);
     assert.equal((stdout.match(/^branch refs\/heads\/agent\//gm) || []).length, 6);

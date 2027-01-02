@@ -36,6 +36,18 @@ target_parent="$(dirname "$root")/.$(basename "$root").agent-worktrees"
 target="$target_parent/$session"
 [[ ! -e "$target" ]] || { echo "Existing worktree, refusing to overwrite: $target" >&2; exit 1; }
 mkdir -p "$target_parent"
+# Git cannot fetch safely while another worktree is half created: it reads every
+# worktree HEAD and dies with "bad object worktrees/<session>/HEAD". Take turns.
+# mkdir is atomic and, unlike flock, also exists on macOS.
+lock="$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)/agent-worktree.lock"
+for ((attempt = 0; ; attempt++)); do
+  mkdir "$lock" 2>/dev/null && break
+  ((attempt < 600)) || {
+    echo "Timed out waiting for $lock. If no other session is running, remove it." >&2; exit 1;
+  }
+  sleep 0.1
+done
+trap 'rmdir "$lock"' EXIT
 # Each session fetches into a private temporary ref: neither FETCH_HEAD nor a
 # shared checkout is the source of truth when several local agents start together.
 base_ref="refs/agent-bases/$session"
