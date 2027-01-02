@@ -24,6 +24,8 @@ export class Blackout extends World {
   private dead = false;
   private extra = 0;
   private warming = false;
+  /** Which warm-up is current. Switching autoscaling off cancels the one under way. */
+  private warmUp = 0;
   private poisonRunning = false;
 
   apply(): void {
@@ -31,14 +33,19 @@ export class Blackout extends World {
     if (this.fixes.has("autoscale")) {
       if (!this.extra && !this.warming) {
         this.warming = true;
+        const order = this.warmUp;
         this.clock.after(WARM_UP, () => {
+          if (order !== this.warmUp) return;
           this.warming = false;
-          if (!this.fixes.has("autoscale")) return;
           this.extra = EXTRA_SLOTS;
           this.work();
         });
       }
-    } else this.extra = 0;
+    } else {
+      this.extra = 0;
+      this.warming = false;
+      this.warmUp += 1;
+    }
   }
 
   setFault(on: boolean): void {
