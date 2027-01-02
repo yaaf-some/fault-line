@@ -7,7 +7,7 @@ if [[ $# -ne 5 ]]; then
 fi
 issue=$1 provider=$2 session=$3 lease=$4 slug=$5
 [[ "$issue" =~ ^[1-9][0-9]*$ &&
-   "$provider" =~ ^(codex|claude|copilot|gemini|opencode)$ &&
+   "$provider" =~ ^(codex|claude|copilot|gemini|antigravity|opencode)$ &&
    "$session" =~ ^[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$ &&
    "$lease" =~ ^[cp][0-9]+$ &&
    "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Invalid argument" >&2; exit 2; }

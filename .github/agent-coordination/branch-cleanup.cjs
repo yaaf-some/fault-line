@@ -12,7 +12,7 @@ function eligibleBranch(branch) {
     !branch.includes("..") &&
     !branch.endsWith(".") &&
     branch.split("/").every((p) => p && !p.startsWith(".") && !p.endsWith(".lock")) &&
-    /^(agent|codex|claude|copilot|gemini|opencode|feat|fix|chore|infra|drill)\//.test(
+    /^(agent|codex|claude|copilot|gemini|antigravity|opencode|feat|fix|chore|infra|drill)\//.test(
       branch,
     )
   );

@@ -3,7 +3,7 @@ Part of #<issue-number> (replace with Closes #<issue-number> only when complete)
 <!-- AGENT-HANDOFF -->
 ### Agent Handoff
 
-- **Provider:** <codex | claude | copilot | gemini | opencode>
+- **Provider:** <codex | claude | copilot | gemini | antigravity | opencode>
 - **Session:** <YYYYMMDDTHHMMSSZ-12hex>
 - **Lease:** <referee-issued cNNN or pNNN>
 - **Issue:** #<number>

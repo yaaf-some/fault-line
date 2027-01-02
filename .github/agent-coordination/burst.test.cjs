@@ -176,9 +176,9 @@ function fixture() {
   }
   return { issues, prs, statuses, calls, issue, post, state, sweep, pr };
 }
-test("burst: 120 simultaneous comments, 60 Codex sessions plus four providers, no webhook deliveries", async () => {
+test("burst: 120 simultaneous comments, 60 Codex sessions plus five providers, no webhook deliveries", async () => {
   const f = fixture(),
-    providers = ["claude", "copilot", "gemini", "opencode"];
+    providers = ["claude", "copilot", "gemini", "antigravity", "opencode"];
   for (let i = 1; i <= 120; i++) {
     f.issue(i, `src/engine/fixture-${i}.ts`);
     f.post(i, `/claim ${i <= 60 ? "codex" : providers[(i - 61) % 4]} ${session(i)}`);
@@ -395,4 +395,55 @@ test("missed native PR event recovers a fallback lease on a scheduled sweep", as
   const count = f.calls.get("createComment");
   await f.sweep();
   assert.equal(f.calls.get("createComment"), count);
+});
+
+test("Google Gemini and Antigravity sessions are distinct even under one actor", async () => {
+  const f = fixture();
+  f.issue(1, "docs/research.md");
+  f.issue(2, "src/components/a.ts");
+  f.issue(3, "src/components/b.ts");
+  f.post(1, `/claim gemini ${session(1)}`);
+  f.post(2, `/claim antigravity ${session(2)}`);
+  f.post(3, `/claim antigravity ${session(3)}`);
+  await f.sweep();
+  assert.deepEqual(
+    [1, 2, 3].map((n) => f.state(n).provider),
+    ["gemini", "antigravity", "antigravity"],
+  );
+  assert.equal(new Set([1, 2, 3].map((n) => f.state(n).lease)).size, 3);
+  const p = f.pr(101, 2, ["src/components/a.ts"]);
+  await f.sweep();
+  assert.equal(f.statuses.get(p.head.sha).state, "success");
+});
+test("all six providers have working claim, branch and handoff representations", async () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { eligibleBranch } = require("./branch-cleanup.cjs");
+  const providers = ["codex", "claude", "copilot", "gemini", "antigravity", "opencode"];
+  const f = fixture();
+  for (let index = 0; index < providers.length; index++) {
+    const n = index + 1;
+    const provider = providers[index];
+    f.issue(n, `docs/test-${n}.md`);
+    f.post(n, `/claim ${provider} ${session(n)}`);
+    const root = path.resolve(__dirname, "../..");
+    for (const file of [
+      "scripts/agent-lease.sh",
+      "scripts/agent-worktree.sh",
+      "scripts/bootstrap-agent-labels.sh",
+      ".github/pull_request_template.md",
+    ]) {
+      assert(
+        fs.readFileSync(path.join(root, file), "utf8").includes(provider),
+        `${provider} missing from ${file}`,
+      );
+    }
+    assert(eligibleBranch(`agent/${provider}/issue-${n}-${session(n)}-test`));
+    assert(eligibleBranch(`${provider}/native-task`));
+  }
+  await f.sweep();
+  for (let n = 1; n <= providers.length; n++) f.pr(100 + n, n, [`docs/test-${n}.md`]);
+  await f.sweep();
+  for (let n = 1; n <= providers.length; n++)
+    assert.equal(f.statuses.get(`sha-${100 + n}`).state, "success");
 });

@@ -1,10 +1,10 @@
 "use strict";
 
 // Metadata only. Never execute PR content. This module is loaded from trusted main.
-const PROVIDERS = ["codex", "claude", "copilot", "gemini", "opencode"];
+const PROVIDERS = ["codex", "claude", "copilot", "gemini", "antigravity", "opencode"];
 const SESSION = /^\d{8}T\d{6}Z-[a-f0-9]{12}$/;
 const BRANCH =
-  /^agent\/(codex|claude|copilot|gemini|opencode)\/issue-(\d+)-(\d{8}T\d{6}Z-[a-f0-9]{12})-[a-z0-9][a-z0-9-]*$/;
+  /^agent\/(codex|claude|copilot|gemini|antigravity|opencode)\/issue-(\d+)-(\d{8}T\d{6}Z-[a-f0-9]{12})-[a-z0-9][a-z0-9-]*$/;
 const LEASE_MS = 4 * 60 * 60 * 1000;
 const LIFE = [
   "ready",
